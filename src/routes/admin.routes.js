@@ -4,6 +4,7 @@ import { upload } from "../middleware/multer.middleware.js";
 import {
     addCelebs,
     addMovies,
+    commitAutoImport,
     deleteCeleb,
     deleteMovie,
     getALLCastInfo,
@@ -22,6 +23,7 @@ import {
     getMovieGenreInfo,
     getMovieInfo,
     parsePositiveInt,
+    scanAutoImport,
     updateCeleb,
     updateMovie,
 } from "../controller/admin.controller.js";
@@ -169,5 +171,20 @@ router.post(
 
 router.post("/deleteMovie", deleteMovie);
 router.post("/deleteCeleb", deleteCeleb);
+
+router.get("/autoImportPage", (req, res) => {
+    res.render("autoImportPage");
+});
+
+router.post(
+    "/autoImport/scan",
+    upload.fields([
+        { name: "movieFiles", maxCount: 200 },
+        { name: "celebFiles", maxCount: 200 },
+    ]),
+    scanAutoImport
+);
+
+router.post("/autoImport/commit", commitAutoImport);
 
 export default router;

@@ -1,5 +1,11 @@
+import path from "node:path";
 import { uploader } from "../utils/cloudinary.js";
 import { qualify, SQLexecuter, withTransaction } from "../DB/database.js";
+import {
+    commitIngestionItems,
+    scanIngestionSources,
+    scanServerFolders,
+} from "../services/ingest.service.js";
 
 export function parsePositiveInt(val) {
     const num = Number(val);
@@ -581,4 +587,65 @@ export async function deleteCeleb(req, res) {
     });
 
     return res.json({ redirectURL: "/admin/updateCelebsHomePage" });
+}
+
+function resolveSafeWorkspaceDir(relOrAbsPath) {
+    const root = process.cwd();
+    const resolved = path.resolve(root, relOrAbsPath || "");
+    if (!resolved.startsWith(root + path.sep) && resolved !== root) {
+        throw new Error("Directory path must reside inside the project workspace");
+    }
+    return resolved;
+}
+
+export async function scanAutoImport(req, res) {
+    const mode = req.body.mode || (req.files?.movieFiles?.length || req.files?.celebFiles?.length ? "upload" : "server");
+    const includeDuplicates = req.body.includeDuplicates === true || req.body.includeDuplicates === "true";
+
+    if (mode === "upload") {
+        const movieFiles = (req.files?.movieFiles || []).map((f) => ({
+            fileName: path.basename(f.originalname),
+            filePath: f.path,
+        }));
+        const celebFiles = (req.files?.celebFiles || []).map((f) => ({
+            fileName: path.basename(f.originalname),
+            filePath: f.path,
+        }));
+
+        const scanResult = await scanIngestionSources({
+            movieFiles,
+            celebFiles,
+            includeDuplicates,
+        });
+        return res.json({ ...scanResult, isBrowserUpload: true });
+    }
+
+    const preset = req.body.sourcePreset || "ingest";
+    const baseIngest = process.env.INGEST_DIR || "./ingest";
+    const defaultMovies = preset === "public" ? "public/images/movie_images" : path.join(baseIngest, "movies");
+    const defaultCelebs = preset === "public" ? "public/images/celebs" : path.join(baseIngest, "celebs");
+
+    const moviesDir = resolveSafeWorkspaceDir(req.body.moviesDir || defaultMovies);
+    const celebsDir = resolveSafeWorkspaceDir(req.body.celebsDir || defaultCelebs);
+
+    const scanResult = await scanServerFolders({
+        moviesDir,
+        celebsDir,
+        includeDuplicates,
+    });
+    return res.json({ ...scanResult, isBrowserUpload: false });
+}
+
+export async function commitAutoImport(req, res) {
+    const movies = Array.isArray(req.body.movies) ? req.body.movies : [];
+    const celebs = Array.isArray(req.body.celebs) ? req.body.celebs : [];
+    const deleteTempFiles = Boolean(req.body.isBrowserUpload);
+
+    const result = await commitIngestionItems({
+        movies,
+        celebs,
+        deleteTempFiles,
+    });
+
+    return res.json(result);
 }

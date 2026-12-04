@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Auto-Import Media — MyMovies Admin</title>
+    <link rel="stylesheet" href="/css/util.css">
+    <link rel="stylesheet" href="/css/autoImportPage.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="pageWrap">
+        <header class="topBar flex align">
+            <a class="backLink" href="/admin">← Admin Controls</a>
+            <h1>Automated Media Ingestion</h1>
+        </header>
+
+        <section class="panel sourcePanel">
+            <h2>1. Select Source</h2>
+            <div class="sourceGrid">
+                <div class="sourceCard">
+                    <h3>Scan Server Folder</h3>
+                    <p class="hint">Pair <code>&lt;Title&gt;.ext</code> + <code>&lt;Title&gt; C.ext</code> for movies and <code>&lt;Name&gt;.ext</code> for celebrities.</p>
+                    <div class="presetRow">
+                        <button type="button" class="btn secondary activePreset" data-preset="ingest">Use ./ingest/</button>
+                        <button type="button" class="btn secondary" data-preset="public">Use public/images/</button>
+                    </div>
+                    <label class="fieldLabel">Movies Folder
+                        <input type="text" id="moviesDirInput" value="ingest/movies">
+                    </label>
+                    <label class="fieldLabel">Celebrities Folder
+                        <input type="text" id="celebsDirInput" value="ingest/celebs">
+                    </label>
+                    <label class="checkboxRow">
+                        <input type="checkbox" id="includeDuplicatesInput">
+                        Include items already in database
+                    </label>
+                    <button type="button" id="scanServerBtn" class="btn primary">Scan Server Folders</button>
+                </div>
+
+                <div class="sourceCard">
+                    <h3>Upload Folder from Browser</h3>
+                    <p class="hint">Select local folders from your computer to scan, edit, and import.</p>
+                    <label class="fieldLabel">Movies Folder
+                        <input type="file" id="movieFolderInput" webkitdirectory multiple accept="image/*">
+                    </label>
+                    <label class="fieldLabel">Celebrities Folder
+                        <input type="file" id="celebFolderInput" webkitdirectory multiple accept="image/*">
+                    </label>
+                    <button type="button" id="scanUploadBtn" class="btn primary">Upload &amp; Scan Folders</button>
+                </div>
+            </div>
+            <div id="scanStatus" class="statusBanner" hidden></div>
+        </section>
+
+        <section id="previewSection" class="panel" hidden>
+            <div class="previewHeader flex align">
+                <h2>2. Review &amp; Edit Metadata</h2>
+                <button type="button" id="commitBtn" class="btn primary">Commit Selected to Database</button>
+            </div>
+            <p id="skippedSummary" class="hint"></p>
+
+            <div id="moviesPreviewWrap" hidden>
+                <h3>Movies (<span id="moviesCount">0</span>)</h3>
+                <div class="tableWrap">
+                    <table class="previewTable">
+                        <thead>
+                            <tr>
+                                <th>Import</th>
+                                <th>Title</th>
+                                <th>Release Date</th>
+                                <th>Duration (m)</th>
+                                <th>Language</th>
+                                <th>Country</th>
+                                <th>Genres</th>
+                                <th>Description</th>
+                                <th>Source</th>
+                            </tr>
+                        </thead>
+                        <tbody id="moviesPreviewBody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="celebsPreviewWrap" hidden>
+                <h3>Celebrities (<span id="celebsCount">0</span>)</h3>
+                <div class="tableWrap">
+                    <table class="previewTable">
+                        <thead>
+                            <tr>
+                                <th>Import</th>
+                                <th>Name</th>
+                                <th>Gender</th>
+                                <th>Country</th>
+                                <th>Biography</th>
+                                <th>Source</th>
+                            </tr>
+                        </thead>
+                        <tbody id="celebsPreviewBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <section id="resultSection" class="panel" hidden>
+            <h2>3. Import Summary</h2>
+            <div id="resultSummary"></div>
+        </section>
+    </div>
+
+    <script src="/script/autoImportPage.js"></script>
+</body>
+</html>
