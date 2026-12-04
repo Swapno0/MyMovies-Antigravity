@@ -118,3 +118,11 @@ dist
 .pnp.*
 
 # End of https://mrkandreev.name/snippets/gitignore-generator/#Node
+
+# Temporary uploads & local media ingestion files
+public/temp/*
+!public/temp/.gitkeep
+ingest/movies/*
+!ingest/movies/.gitkeep
+ingest/celebs/*
+!ingest/celebs/.gitkeep
