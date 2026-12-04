@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="/css/profilePage.css">
+    <link rel="stylesheet" href="/css/util.css">
+    <title>Document</title>
+</head>
+<body>
+    <div class="basicInfoContainer">
+        <a href="/home" class="anchor"><div class="backBtn flex align justify cursor"><<<</div></a>
+        <div class="basicInfo flex">
+            <div class="avatar"><img src="<%= userInfo.rows[0].AVATAR %>" alt="" height="250px" width="250px"></div>
+            <div class="otherInfo">
+                <div class="userName"><%= userInfo.rows[0].USERNAME %></div>
+                <div class="joinDate">Joined since <%= userInfo.rows[0].CREATIONDATE.split("-")[0] %> <%= userInfo.rows[0].CREATIONDATE.split("-")[1] %></div>
+                <div class="bio"><%= userInfo.rows[0].BIO %></div>
+            </div>
+        </div>
+    </div>
+
+
+
+
+    <div class="heading">WATCHLIST</div>
+    <div class="watchList flex justify">
+        <div class="moviesContainer flex align">
+            <% for( let index = 0; index < watchList.rows.length; index++ ) { %>
+            <div class="moviesInnerContainer">
+                <div class="movies flex flex_col align justify cursor">
+                    <div class="movieID" hidden><%= watchList.rows[index].ID %></div>
+                    <img class="poster" src="<%= watchList.rows[index].POSTER %>" alt="" height="225px" width="150px">
+
+                    <div class="rating flex align">
+                        <img src="/images/icons/star.png" alt="" height="15px">
+                        <div class="rateNum"><%= watchList.rows[index].AVGRATING %></div>
+                    </div>
+                    <div class="movieTitle"><%= watchList.rows[index].TITLE %></div>
+                </div>
+            </div>
+            <% } %>
+        </div>
+    </div>
+
+
+
+    <div class="heading">YOUR REVIEWS</div>
+    <div class="reviewContainer">
+        <div class="reviewStream flex align">
+            <% for( let index = 0; index < userReviews.rows.length; index++ ) { %>
+                <div class="reviewBox">
+                    <div class="userID" hidden><%= userReviews.rows[index].USERID %></div>
+                    <div class="movieID" hidden><%= userReviews.rows[index].MOVIEID %></div>
+                    <div class="box flex">
+                        <div class="box2 flex align">
+                            <img src="/images/icons/small_star.png" alt="" height="15px">
+                            <div class="ratingNum"><%= userReviews.rows[index].RATING %></div>
+                        </div>
+                        <div class="movieName"><%= userReviews.rows[index].TITLE %></div>
+                    </div>
+                    <div class="head"><%= userReviews.rows[index].HEADING %></div>
+                    <div class="content"><%= userReviews.rows[index].CONTENT %></div>
+                </div>
+            <% } %>
+        </div>
+    </div>
+
+
+
+
+    <div class="heading">WATCH HISTORY</div>
+    <div class="watchHistory flex justify">
+        <div class="moviesContainer flex align">
+            <% for( let index = 0; index < watchHistory.rows.length; index++ ) { %>
+            <div class="moviesInnerContainer">
+                <div class="movies flex flex_col align justify cursor">
+                    <div class="movieID" hidden><%= watchHistory.rows[index].ID %></div>
+                    <img class="poster" src="<%= watchHistory.rows[index].POSTER %>" alt="" height="225px" width="150px">
+
+                    <div class="rating flex align">
+                        <img src="/images/icons/star.png" alt="" height="15px">
+                        <div class="rateNum"><%= watchHistory.rows[index].AVGRATING %></div>
+                    </div>
+                    <div class="movieTitle"><%= watchHistory.rows[index].TITLE %></div>
+                </div>
+            </div>
+            <% } %>
+        </div>
+    </div>
+
+
+
+    <script src="/script/profile.js"></script>
+</body>
+</html>

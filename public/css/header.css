@@ -1,0 +1,228 @@
+.hamburgerBox{
+    height: 100vh;
+    background-color: black;
+    width: 350px;
+    position: absolute;
+    z-index: 900;
+    flex-direction: column;
+    transform: translateX(-350px);
+    position: fixed;
+    top: 0px;
+}
+.hamburgerBox .profile_box{
+    height: 36px;
+    width: fit-content;
+    background-color: #5d5a5a99;
+    border-top: 1px solid white;
+    border-bottom: 1px solid white;
+    border-right: 1px solid white;
+    color: white;
+    border-radius: 20px 20px;
+    position: absolute;
+    top: 30px;
+    right: 15px;
+}
+.hamburgerBox .profile_box:hover{
+    background-color: #76747499;
+    border-color: #e55252;
+    transition: border-color 1.2s ease;
+}
+
+.hamburgerBox .profile_box .name{
+    font-family: "Poppins", sans-serif;
+    font-weight: 700;
+    font-style: normal;
+    padding-left: 20px;
+    padding-right: 15px;
+    color: rgba(255, 255, 255, 0.92);
+    
+}
+.hamburgerBox .profile_box img{
+    position: relative;
+    left: 2px;
+}
+
+
+.hamburgerBox #line1{
+    position: relative;
+    top: 60px;
+}
+
+.hamburgerBox .advSearch{
+    position: relative;
+    top: 100px;
+    left: 105px;
+    /* height: 40px; */
+    width: fit-content;
+    padding: 15px;
+    background-color: #121212;
+    border-radius: 6px;
+}
+
+.hamburgerBox #line2{
+    position: relative;
+    top: 320px;
+}
+
+.hamburgerBox .logout_box{
+    font-family: "Poppins", sans-serif;
+    font-weight: 700;
+    font-style: normal;
+    height: 50px;
+    width: 100px;
+    background-color: rgba(255, 255, 255, 0.797);
+    position: relative;
+    top: 330px;
+    left: 125px;
+    border-radius: 40px;
+}
+.hamburgerBox .logout_box:hover{
+    background-color: white;
+}
+.hamburgerBox .logout{
+    text-decoration: none;
+    color: black;
+}
+
+.header{
+    background-color: rgb(0, 0, 0);
+    height: 50px;
+    justify-content: space-between;
+    padding: 5px;
+    position: fixed;
+    width: 100vw;
+    top: 0px;
+    z-index: 899;
+}
+
+
+.header .first img{
+    height: 30px;
+    width: 30px;
+}
+
+
+.header .home_btn button{
+    height: 44px;
+    width: 44px;
+    background-color: #5d5a5a99;
+    border: none;
+    border-radius: 30px;
+    margin-left: 30px;
+    margin-right: 10px;
+}
+.header .home_btn button:hover{
+    background-color: #76747499 ;
+    margin-right: 8px;
+    margin-left: 28px;
+    height: 48px;
+    width: 48px;
+}
+.header .home_btn button img{
+    height: 24px;
+    width: 24px;
+}
+
+.header .search_bar{
+    justify-content: flex-start;
+}
+
+.header .search_bar button{
+    height: 44px;
+    width: 400px;
+    /* background-color:rgb(229, 82, 82); */
+    background-image: linear-gradient(to right,rgb(224, 61, 61),rgb(229, 82, 82));
+    border: none;
+    border-radius: 30px;
+    padding: 10px;
+}
+.header .search_bar button:hover{
+    /* background-color:rgb(255, 38, 38); */
+    background-image: linear-gradient(to right,rgb(255, 38, 38),rgb(255, 75, 75));
+}
+.header .search_bar button img{
+    height: 24px;
+    width: 24px;
+}
+.header .search_bar button input{
+    font-family: "Poppins", sans-serif;
+    font-weight: 700;
+    font-style: normal;
+    font-size: medium;
+    height: 24px;
+    width: 170px;
+    margin: 5px;
+    background-color: rgba(0, 255, 255, 0);
+    border: none;
+    outline: none;
+
+}
+.header .search_bar button input{
+    width: 300px;
+    height: 30px;
+    position: relative;
+    top: 2px;
+}
+.header .search_bar button input::placeholder{
+    font-size: medium;
+    font-family: 'Lucida Sans', 'Lucida Sans Regular', 'Lucida Grande', 'Lucida Sans Unicode', Geneva, Verdana, sans-serif;
+    color: rgb(35, 35, 35);
+}
+
+
+
+.infoBoxes{
+    z-index: 700;
+    position: absolute;
+    top: 52px;
+    max-height: 500px;
+    overflow-y: scroll;
+}
+.searchedMovieBox{
+    width: 400px;
+    background-color: rgb(13, 13, 13);
+    height: 85px;
+    /* padding: 20px; */
+    margin-bottom: 1px;
+    border-radius: 5px;
+    transition: all 0.3s ease-out;
+}
+.searchedMovieBox:hover{
+    background-color: rgb(32, 32, 32);
+}
+
+.searchedMovieBox img{
+    border-radius: 5px;
+}
+.searchedMovieBox .s_movieName{
+    padding-left: 20px;
+    font-family: sans-serif;
+    font-size: medium;
+    font-weight: 500;
+}
+
+
+
+.searchedCelebBox{
+    width: 400px;
+    background-color: rgb(13, 13, 13);
+    height: 85px;
+    /* padding: 20px; */
+    margin-bottom: 1px;
+    border-radius: 5px;
+    transition: all 0.3s ease-out;
+}
+.searchedCelebBox:hover{
+    background-color: rgb(32, 32, 32);
+}
+
+.searchedCelebBox img{
+    border-radius: 5px;
+}
+.searchedCelebBox .s_celebName{
+    padding-left: 20px;
+    font-family: sans-serif;
+    font-size: medium;
+    font-weight: 500;
+}
+

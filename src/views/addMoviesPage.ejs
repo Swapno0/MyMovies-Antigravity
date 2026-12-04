@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="/css/addMoviesPage.css">
+    <link rel="stylesheet" href="/css/util.css">
+    <title>Add Movies</title>
+</head>
+
+<body>
+    <a href="/admin" class="anchor"><div class="backButton flex align justify cursor">Back</div></a>
+
+    <% if (error) { %>
+        <div class="errormsg">
+            <span class="asterisk">*</span><%= error %>
+        </div>
+    <% } %>
+
+    <div class="heading">BASIC INFO</div>
+    <div class="container flex flex_col align">
+        
+        <div class="moviesName field">
+            <input type="text" id="moviesname" name="moviesName" placeholder="Movie Name" autocomplete="off">
+        </div>
+
+        <div class="releaseDate field">
+            <input type="text" id="releasedate" name="releaseDate" placeholder="Release Date: MM/DD/YYYY" autocomplete="off">
+        </div>
+
+        <div class="duration field">
+            <input type="text" id="duration" name="duration" placeholder="Duration in mins" autocomplete="off">
+        </div>
+
+        <div class="poster flex">
+            <label for="poster">Poster: </label>
+            <input type="file" id="poster" name="poster" placeholder="Poster" autocomplete="off">
+        </div>
+
+        <div class="coverPhoto ">
+            <label for="coverphoto">Cover Picture</label>
+            <input type="file" id="coverphoto" name="coverPhoto" placeholder="Cover Photo" autocomplete="off">
+        </div>
+
+        <div class="language field">
+            <input type="text" id="language" name="language" placeholder="Language" autocomplete="off">
+        </div>
+
+        <div class="country field">
+            <input type="text" id="country" name="country" placeholder="Country" autocomplete="off">
+        </div>
+
+        <div class="description field">
+            <textarea name="description" id="description" rows="6" cols="35" placeholder="Movie Description" autocomplete="off"></textarea>
+        </div>
+    </div>
+
+    <div class="heading">GENRE SELECTION</div>
+
+    <div class="genreContainer flex justify wrap">
+        <% for( let i = 0; i < allGenre.rows.length; i++ ) { %>
+            <div class="genreName cursor flex justify align">
+                <div class="genreID" hidden><%= allGenre.rows[i].ID %></div>
+                <%= allGenre.rows[i].TITLE %>
+            </div>
+        <% } %>
+    </div>
+
+
+    <div class="heading">CAST</div>
+    <div class="castContainer flex">
+        <div class="inputBox">
+            <div class="celebSearchBox field flex align">
+                <input type="text" name="celebSearchBox" placeholder="Search Celebs to add">
+            </div>
+            <div class="field flex align">
+                <input class="role" type="text" name="roleName" placeholder="Add Role">
+            </div>
+            <div class="celebSelectedBox">
+                
+            </div>
+            <div class="celebShowBox">
+                <ul></ul>
+            </div>
+        </div>
+
+        <div class="celebAddedBox flex flex_col">
+
+        </div>
+    </div>
+
+
+    <div class="heading">DIRECTOR</div>
+    <div class="directorContainer flex">
+        <div class="inputBox">
+            <div class="celebSearchBox field flex align">
+                <input type="text" name="celebSearchBox" placeholder="Search Directors to add">
+            </div>
+            <div class="celebSelectedBox">
+                
+            </div>
+            <div class="celebShowBox">
+                <ul></ul>
+            </div>
+        </div>
+
+        <div class="celebAddedBox flex flex_col">
+
+        </div>
+    </div>
+
+    
+    
+
+
+    
+
+
+    <div class="nextPage flex justify">
+        <div class="nextPageBtn cursor flex align justify">Add to Database</div>
+    </div>
+    
+
+    <script src="/script/addMoviesPage.js"></script>
+
+
+
+</body>
+
+</html>
