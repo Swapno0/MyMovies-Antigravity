@@ -138,12 +138,19 @@ async function runSetup() {
             const rows = dumpData[spec.dumpKey] || [];
             if (rows.length === 0) continue;
 
-            const placeholders = spec.columns.map((_, idx) => `$${idx + 1}`).join(", ");
-            const sql = `INSERT INTO ${qualify(spec.table)} (${spec.columns.join(", ")}) VALUES (${placeholders}) ON CONFLICT DO NOTHING`;
+            const colCount = spec.columns.length;
+            const valueTuples = [];
+            const params = [];
 
             for (const row of rows) {
-                await txExec(sql, spec.mapRow(row));
+                const mapped = spec.mapRow(row);
+                const placeholders = mapped.map((_, cIdx) => `$${params.length + cIdx + 1}`).join(", ");
+                valueTuples.push(`(${placeholders})`);
+                params.push(...mapped);
             }
+
+            const sql = `INSERT INTO ${qualify(spec.table)} (${spec.columns.join(", ")}) VALUES ${valueTuples.join(", ")} ON CONFLICT DO NOTHING`;
+            await txExec(sql, params);
         }
 
         for (const table of SERIAL_TABLES) {

@@ -29,14 +29,11 @@
 | Milestone 5: Movie, Review, Celebrity & Advanced Search Migration | Completed | 2026-12-04 | Modified `movie`, `celeb`, `advSearch` routes & controllers, `public/script/movie.js`, `public/script/advancedSearchPage.js`; renamed `src/views/addReviewpage.ejs` → `src/views/addReviewPage.ejs` | `node --check` passed on all 8 JS files; `import('./src/app.js')` exited 0 (`App loaded OK`) |
 | Milestone 6: Hardened Admin CRUD Migration | Completed | 2026-12-04 | Modified `src/routes/admin.routes.js`, `src/controller/admin.controller.js`, `public/script/addMoviesPage.js`, `public/script/updateMoviesPage.js`, `public/script/updateCelebsPage.js` | `node --check` passed on all 5 JS files; `import('./src/app.js')` exited 0 (`App loaded OK`) |
 | Milestone 7: Automated Media Ingestion Engine & Admin Auto-Import UI + CLI | Completed | 2026-12-04 | Created `src/services/metadataLookup.service.js`, `src/services/ingest.service.js`, `src/scripts/ingest.js`, `tests/ingest.test.js`, `src/views/autoImportPage.ejs`, `public/css/autoImportPage.css`, `public/script/autoImportPage.js`; modified `src/views/admin.ejs`, `src/routes/admin.routes.js`, `src/controller/admin.controller.js` | `node --check` passed; `node --test tests/ingest.test.js` passed 4/4; `app.js` loads OK; `npm run ingest -- --dry-run` reached DB duplicate check and failed auth (`28P01` for `DATABASE_URL` in `.env`) |
-| Milestone 8: Security Test Suite, Live Supabase Verification & Final Polish | Completed | 2026-12-04 | Created `tests/security.test.js` | `npm test` passed 11/11 across all 3 suites (`ingest`, `parseOracleDump`, `security`); live `npm run db:setup` / E2E walkthrough blocked on `.env` `DATABASE_URL` auth (`28P01` for user `postgres`) |
+| Milestone 8: Security Test Suite, Live Supabase Verification & Final Polish | Completed | 2026-12-04 | Created `tests/security.test.js`; optimized `src/DB/setup.js` with batched multi-row inserts | `npm test` passed 11/11; `npm run db:setup` ran twice idempotently against live Supabase with exact row counts across all 14 `mymovies.*` tables; `npm run ingest -- --dry-run` verified live duplicate detection (`KGF Chapter 1` + 17 celebs queued, 29 movies / 141 celebs skipped) |
 
 ---
 
 ## Next Step
 
-- **All 8 milestones complete!**
-- **Before running live:** Update `DATABASE_URL` in `.env` with valid Supabase PostgreSQL credentials, then run:
-  1. `npm run db:setup` (run twice to verify idempotency and exact row counts in `mymovies.*`)
-  2. `npm run ingest -- --dry-run`
-  3. `npm start` (or `npm run dev`) to start the server on port `8000`
+- **All 8 milestones complete and live-verified against Supabase!**
+- Start the app with `npm start` (or `npm run dev`) on port `8000`.
