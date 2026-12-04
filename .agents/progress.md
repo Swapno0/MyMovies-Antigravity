@@ -1,6 +1,6 @@
 # MyMovies — Implementation Progress
 
-**Current Status:** Completed **Milestone 1** (Dependencies, Config & Project Scaffolding). Ready for **Milestone 2** upon `"continue"`.  
+**Current Status:** Completed **Milestone 2** (Supabase PostgreSQL Schema, Pool & Oracle Dump Migration). Ready for **Milestone 3** upon `"continue"`.  
 **Workflow Rule:** Implement strictly one milestone at a time. After completing each milestone and running its checks, update this file and stop so the user can push to GitHub and say `"continue"`.
 
 ---
@@ -8,7 +8,7 @@
 ## Milestone Checklist
 
 - [x] **Milestone 1:** Dependencies, Config & Project Scaffolding
-- [ ] **Milestone 2:** Supabase PostgreSQL Schema, Pool & Oracle Dump Migration
+- [x] **Milestone 2:** Supabase PostgreSQL Schema, Pool & Oracle Dump Migration
 - [ ] **Milestone 3:** Security Middleware, Hardened Uploads & Express App Wiring
 - [ ] **Milestone 4:** Auth & Core User Flows Migration
 - [ ] **Milestone 5:** Movie, Review, Celebrity & Advanced Search Migration
@@ -23,7 +23,7 @@
 | Milestone | Status | Date | Commit / Push Notes | Verification Summary |
 |---|---|---|---|---|
 | Milestone 1: Dependencies, Config & Project Scaffolding | Completed | 2026-12-04 | Modified `package.json`, `package-lock.json`, `.gitignore`; created `.env.example`, `ingest/movies/.gitkeep`, `ingest/celebs/.gitkeep`, `public/temp/.gitkeep` | `npm install` clean, `npm outdated` empty, ESM import check (`pg`, `helmet`, `express-rate-limit`, `connect-pg-simple`) exited 0 (`OK`) |
-| Milestone 2: Supabase PostgreSQL Schema, Pool & Oracle Dump Migration | Pending | — | — | — |
+| Milestone 2: Supabase PostgreSQL Schema, Pool & Oracle Dump Migration | Completed | 2026-12-04 | Created `src/DB/schema.sql`, `src/DB/parseOracleDump.js`, `src/DB/setup.js`, `tests/parseOracleDump.test.js`; modified `src/DB/database.js` | `node --check` passed; `node --test tests/parseOracleDump.test.js` passed 3/3 (all 13 table counts exact); `npm run db:setup` failed auth (`28P01` for `DATABASE_URL` in `.env`) — re-run once valid Supabase URI is set |
 | Milestone 3: Security Middleware, Hardened Uploads & Express App Wiring | Pending | — | — | — |
 | Milestone 4: Auth & Core User Flows Migration | Pending | — | — | — |
 | Milestone 5: Movie, Review, Celebrity & Advanced Search Migration | Pending | — | — | — |
@@ -35,5 +35,5 @@
 
 ## Next Step
 
-- **Next Milestone:** **Milestone 2 — Supabase PostgreSQL Schema, Pool & Oracle Dump Migration** (`src/DB/schema.sql`, `src/DB/database.js`, `src/DB/parseOracleDump.js`, `src/DB/setup.js`, `tests/parseOracleDump.test.js`).
-- **Environment Requirement (starting at Milestone 2):** To run live schema creation (`npm run db:setup`) and data seeding against Supabase in Milestone 2+, ensure `DATABASE_URL` (and optionally `TMDB_API_KEY` / custom `ADMIN_PASSWORD`) is set in `.env`.
+- **Next Milestone:** **Milestone 3 — Security Middleware, Hardened Uploads & Express App Wiring** (`src/middleware/auth.middleware.js`, `src/middleware/multer.middleware.js`, `src/utils/cloudinary.js`, `src/app.js`, `src/index.js`).
+- **Environment Note:** Update `DATABASE_URL` in `.env` with valid Supabase credentials and run `npm run db:setup` (twice) to verify live schema creation and idempotent seeding.
