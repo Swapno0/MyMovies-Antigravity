@@ -44,7 +44,9 @@ body{
 }
 .left .genreContainer .genreName{
     height: 40px;
-    width: 100px;
+    min-width: 100px;
+    width: auto;
+    padding: 0 14px;
     color: white;
     background-color: rgb(12, 12, 12);
     border-radius: 6px;
@@ -62,7 +64,9 @@ body{
 }
 .left .languageContainer .languageName{
     height: 40px;
-    width: 100px;
+    min-width: 100px;
+    width: auto;
+    padding: 0 14px;
     color: white;
     background-color: rgb(12, 12, 12);
     border-radius: 6px;
@@ -171,4 +175,28 @@ body{
     overflow-wrap: break-word;
     font-size: larger;
     font-weight: 200;
+}
+
+@media (max-width: 768px) {
+    .container {
+        flex-direction: column;
+        height: auto;
+        margin: 66px 12px 20px 12px;
+    }
+    .container .left,
+    .container .right {
+        width: 100%;
+        height: auto;
+        overflow-y: visible;
+        padding: 14px;
+    }
+    .left .genreContainer,
+    .left .languageContainer {
+        gap: 10px;
+        margin-bottom: 24px;
+    }
+    .left .boxes .field {
+        flex: 1 1 100%;
+        max-width: 100%;
+    }
 }

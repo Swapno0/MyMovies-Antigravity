@@ -23,15 +23,15 @@ body{
 /* ........................................................................... */
 
 .container{
-    height: 100vh;
-    gap: 30px;
+    min-height: 100vh;
+    gap: 16px;
     flex-direction: column;
+    padding: 20px;
 }
 
 .container .error_message{
-    position: absolute;
-    top: 190px;
-    left: 655px;
+    text-align: center;
+    max-width: 280px;
 }
 
 .container .box{

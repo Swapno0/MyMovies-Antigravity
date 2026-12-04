@@ -99,3 +99,33 @@ body{
     transform: translateY(-2px);
     box-shadow: 0px 2px 8px rgba(255, 255, 255, 0.201);
 }
+
+@media (max-width: 600px) {
+    body .backButton {
+        margin-left: 16px;
+        margin-top: 16px;
+        margin-bottom: 16px;
+    }
+    .container {
+        padding: 0 12px 16px 12px;
+    }
+    .ratingContainer {
+        gap: 6px;
+        margin-top: 8px;
+    }
+    .ratingContainer .heading {
+        font-size: 22px;
+        width: 100%;
+        text-align: center;
+        margin: 0 0 6px 0;
+    }
+    .ratingContainer .starRating img {
+        height: 26px;
+    }
+    .ratingContainer .givenRating {
+        height: 38px;
+        width: 38px;
+        font-size: 18px;
+        margin-left: 6px;
+    }
+}

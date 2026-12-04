@@ -202,3 +202,36 @@ body{
     
  }
 
+@media (max-width: 768px) {
+    .basicInfoContainer {
+        padding: 70px 16px 20px 16px;
+    }
+    .basicInfoContainer .basicInfo {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
+    }
+    .basicInfoContainer .basicInfo .bio {
+        width: 100%;
+        padding-right: 0;
+        height: auto;
+        max-height: 156px;
+    }
+    .heading {
+        font-size: 28px;
+        margin: 16px;
+    }
+    .moviesContainer {
+        width: 100%;
+        padding: 0 8px;
+    }
+    .reviewContainer .reviewStream {
+        margin-left: 16px;
+        margin-right: 16px;
+    }
+    .reviewContainer .reviewStream .reviewBox {
+        min-width: 280px;
+        max-width: 85vw;
+    }
+}
+

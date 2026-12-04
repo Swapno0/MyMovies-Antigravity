@@ -25,11 +25,11 @@ body {
 .container {
     height: 100vh;
     width: 100%;
+    overflow: hidden;
     display: flex;
     justify-content: center;
     align-items: center;
     gap: 20px;
-    padding-top: 260px;
 }
 
 .container div {
@@ -64,4 +64,18 @@ body {
 
 .container a {
     text-decoration: none;
+    position: relative;
+    top: 185px;
+    right: 60px;
+}
+
+@media (max-width: 768px) {
+    .container {
+        flex-direction: column;
+        gap: 14px;
+    }
+    .container a {
+        top: 140px;
+        right: 0;
+    }
 }
