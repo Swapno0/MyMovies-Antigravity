@@ -1,25 +1,28 @@
-import {connectDB,SQLexecuter} from "./DB/database.js";
-import {app} from "./app.js"
-import dotenv from "dotenv"
-dotenv.config({
-    path: './.env'
-})
+import "dotenv/config";
+import { connectDB, getPool } from "./DB/database.js";
+import { app } from "./app.js";
 
+console.log("🚀 Starting MyMovies server at", new Date().toLocaleTimeString());
 
-// Connecting with Database.
-console.log("🚀 Running updated server at", new Date().toLocaleTimeString());
+const port = process.env.PORT || 8000;
 
-const Port = process.env.PORT || 8000;
-await connectDB()
-.then(()=>{
-    app.listen(Port, () =>{
-        console.log(`Server is running at port : ${Port}`)
-    })
-})
-.catch((err) =>{
-    console.log(err);
-})
+await connectDB();
 
+const server = app.listen(port, () => {
+    console.log(`Server is running at port: ${port}`);
+});
 
+async function shutdown(signal) {
+    console.log(`\nReceived ${signal}. Shutting down gracefully...`);
+    server.close(async () => {
+        try {
+            await getPool().end();
+        } catch {
+            // ignore pool close errors during shutdown
+        }
+        process.exit(0);
+    });
+}
 
-
+process.on("SIGINT", () => shutdown("SIGINT"));
+process.on("SIGTERM", () => shutdown("SIGTERM"));
