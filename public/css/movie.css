@@ -28,8 +28,6 @@ body{
     margin-top: 20px;
     margin-bottom: 40px;
     position: relative;
-    right: 250px;
-    bottom: 230px;
     z-index: 800;
 }
 .backBtn:hover{
@@ -41,50 +39,54 @@ body{
 .movieInfoContainer{
     margin-top: 50px;
     height: 560px;
+    position: relative;
+    overflow: hidden;
+    width: 100%;
 }
 
 .imageContainer{
-    justify-content: flex-end;
-    overflow-y: hidden;
+    position: relative;
+    width: 100%;
+    overflow: hidden;
     height: 560px;
 }
 .imageContainer .poster{
     position: absolute;
-    /* height: fit-content; */
     z-index: 20;
-    padding: 20px;
-    left: 100px;
-    border-radius: 30px;
+    top: 30px;
+    left: 60px;
+    height: 500px;
+    width: auto;
+    max-width: 340px;
+    object-fit: cover;
+    border-radius: 20px;
 }
 .imageContainer .coverPhoto{
-    /* width: 1500px; */
-    height: 700px;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
 }
 .imageCoverer{
-    height: 560px;
-    width: 100%;
-    /* background-color: blue; */
-    position: relative;
-    bottom: 560px;
+    position: absolute;
+    inset: 0;
+    z-index: 10;
 }
 
 .basicInfoContainer{
-    height: 560px;
-    width: 100%;
-    /* background-color: rgba(0, 0, 255, 0.782); */
+    position: absolute;
+    inset: 0;
     z-index: 100;
-    position: relative;
-    bottom:1120px ;
-    justify-content: center;
+    padding: 30px 40px 30px 440px;
+    justify-content: flex-start;
 }
 .basicInfoContainer .basicInfoBox{
     height: 460px;
-    width: 1000px;
-    /* background-color: rgba(0, 0, 255, 0.389); */
+    width: 100%;
+    max-width: 900px;
     z-index: 200;
-    position: relative;
-    left: 150px;
-    overflow-y: scroll;
+    overflow-y: auto;
+    overflow-x: hidden;
 }
 
 li{
@@ -208,6 +210,7 @@ li{
 .castContainer .castBox{
     margin: 0 50px;
     padding: 5px;
+    overflow-x: auto;
 }
 .castContainer .castBox .castInfoBox{
     /* padding: 3px; */
@@ -226,12 +229,12 @@ li{
     padding-bottom: 20px;
 }
 .castContainer .castBox .castInfoBox .castName{
-    /* padding-top: 30px; */
     white-space: nowrap;
     overflow: hidden;
-    text-overflow: clip;
+    text-overflow: ellipsis;
     max-width: 142px;
-    padding-bottom: 10px;
+    padding: 0 6px 10px 6px;
+    text-align: center;
 }
 
 
@@ -248,8 +251,7 @@ li{
     box-shadow: 0px 1px 5px rgba(255, 255, 255, 0.171);
     border-radius: 6px;
     transition: all 0.3s ease;
-    position: relative;
-    left: 1400px;
+    margin: 0 50px 10px auto;
 }
 .reviewContainer .addReviewBtn:hover{
     transform: translateY(-2px);

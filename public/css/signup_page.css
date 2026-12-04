@@ -23,15 +23,15 @@ body{
 /* ........................................................................... */
 
 .container{
-    height: 100vh;
-    gap: 30px;
+    min-height: 100vh;
+    gap: 16px;
     flex-direction: column;
+    padding: 20px;
 }
 
 .container .error_message{
-    position: absolute;
-    top: 115px;
-    left: 625px;
+    text-align: center;
+    max-width: 350px;
 }
 
 .container form div{
@@ -111,11 +111,19 @@ body{
 .container form .avatar{
     background-color: rgba(0, 0, 0, 0);
     border: none;
+    gap: 8px;
+    padding: 0 4px;
+    overflow: hidden;
+}
+.container form .avatar label{
+    white-space: nowrap;
+    flex-shrink: 0;
 }
 .container form .avatar input{
-    position: relative;
-    right: 5px;
-    
+    width: 100%;
+    min-width: 0;
+    padding-left: 0;
+    font-size: 12px;
 }
 
 .container form .submit{
