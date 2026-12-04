@@ -1,26 +1,43 @@
 import { Router } from "express";
+import { requireAuth } from "../middleware/auth.middleware.js";
 import { upload } from "../middleware/multer.middleware.js";
-import { filter, getAllGenres, getAllLanguage, getAllMovies } from "../controller/advSearch.controller.js";
+import {
+    filter,
+    getAllGenres,
+    getAllLanguage,
+    getAllMovies,
+} from "../controller/advSearch.controller.js";
+import { qualify, SQLexecuter } from "../DB/database.js";
 
-const router = Router()
+const router = Router();
 
-router.get("/", async(req,res) => {
-  if (req.session.isAuth) {
-    let {loggedInUser} = req.session.loggedInUser
-    let allMovies = await getAllMovies(req,res)
-    let allGenre = await getAllGenres(req,res)
-    let allLanguage = await getAllLanguage(req,res)
-    // console.log(allMovies.rows)
-    res.render('advancedSearchPage',{allMovies,loggedInUser, allGenre,allLanguage})
-  }
-  else{
-    res.redirect("/login_page")
-  }
-})
+router.use(requireAuth);
 
+router.get("/", async (req, res) => {
+    let loggedInUser = req.session.loggedInUser?.loggedInUser;
+    if (!loggedInUser?.rows?.length) {
+        loggedInUser = await SQLexecuter(
+            `SELECT id, username, email, bio, avatar, creationdate
+             FROM ${qualify("users")}
+             WHERE id = $1`,
+            [req.session.userId]
+        );
+    }
 
-router.post("/filter",upload.fields([]), filter)
+    const [allMovies, allGenre, allLanguage] = await Promise.all([
+        getAllMovies(),
+        getAllGenres(),
+        getAllLanguage(),
+    ]);
 
+    return res.render("advancedSearchPage", {
+        allMovies,
+        loggedInUser,
+        allGenre,
+        allLanguage,
+    });
+});
 
+router.post("/filter", upload.none(), filter);
 
 export default router;

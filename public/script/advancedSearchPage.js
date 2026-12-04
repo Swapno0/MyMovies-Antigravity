@@ -1,100 +1,84 @@
+const genre_set = new Set();
+const language_set = new Set();
 
-
-let genre_set = new Set()
-let language_set = new Set()
-
-
-
-
-
-
-// changes the color when genre is clicked.
-let genre_arr = document.querySelectorAll(".genreName")
-// let genre_set = new Set() 
-genre_arr.forEach(element => {
+// Genre multi-select toggle
+document.querySelectorAll(".genreName").forEach((element) => {
     element.addEventListener("click", () => {
-        element.classList.toggle("genreClicked")
-        genre_set.has(element.querySelector(".genreID").innerText.trim()) ? genre_set.delete(element.querySelector(".genreID").innerText.trim()) : genre_set.add(element.querySelector(".genreID").innerText.trim())
-    })
-})
+        element.classList.toggle("genreClicked");
+        const id = element.querySelector(".genreID").innerText.trim();
+        if (genre_set.has(id)) {
+            genre_set.delete(id);
+        } else {
+            genre_set.add(id);
+        }
+    });
+});
 
-
-
-
-// changes the color when language is clicked. Also make sure only one language is selected at a time
-let language_arr = document.querySelectorAll(".languageName")
-// let genre_set = new Set() 
-language_arr.forEach(element => {
+// Language single-select toggle (allows deselecting active pill)
+const languageArr = document.querySelectorAll(".languageName");
+languageArr.forEach((element) => {
     element.addEventListener("click", () => {
-        language_arr.forEach(elm => {
-            elm.classList.remove("languageClicked")
-        })
+        const wasSelected = element.classList.contains("languageClicked");
+        languageArr.forEach((elm) => elm.classList.remove("languageClicked"));
+        language_set.clear();
 
+        if (!wasSelected) {
+            element.classList.add("languageClicked");
+            language_set.add(element.querySelector(".languageID").innerText.trim());
+        }
+    });
+});
 
-        element.classList.toggle("languageClicked")
-        language_set.clear()
-        language_set.has(element.querySelector(".languageID").innerText.trim()) ? language_set.delete(element.querySelector(".languageID").innerText.trim()) : language_set.add(element.querySelector(".languageID").innerText.trim())
-    })
-})
-
-
-
-
-
-
-// Clicking the Filter Button.
+// Filter button
 document.querySelector(".filterBtn").addEventListener("click", async () => {
-    let duration = document.querySelector(".durationFilter input").value
-    let rating = document.querySelector(".ratingFilter input").value
-    let startDate = document.querySelector(".releaseDateFilter1 input").value
-    let endDate = document.querySelector(".releaseDateFilter2 input").value
-    let dataFilters = { duration, rating, startDate, endDate }
+    const duration = document.querySelector(".durationFilter input").value;
+    const rating = document.querySelector(".ratingFilter input").value;
+    const startDate = document.querySelector(".releaseDateFilter1 input").value;
+    const endDate = document.querySelector(".releaseDateFilter2 input").value;
+    const dataFilters = { duration, rating, startDate, endDate };
 
-    let allData = new FormData()
-    allData.append('genre', JSON.stringify(Array.from(genre_set)))
-    allData.append('language', JSON.stringify(Array.from(language_set)))
-    allData.append('data', JSON.stringify(dataFilters))
+    const allData = new FormData();
+    allData.append("genre", JSON.stringify(Array.from(genre_set)));
+    allData.append("language", JSON.stringify(Array.from(language_set)));
+    allData.append("data", JSON.stringify(dataFilters));
 
     const response = await fetch("/advancedSearch/filter", {
         method: "POST",
-        body: allData
-    })
-    let data = await response.json()
+        body: allData,
+    });
+    const data = await response.json();
 
+    const container = document.querySelector(".allMovieContainer");
+    container.replaceChildren();
 
+    const rows = data?.movieInfo?.rows || [];
+    const fragment = document.createDocumentFragment();
 
-    // Now we print the recieved data.
-    let content = ``
-    let size = data?.movieInfo?.rows ? data.movieInfo.rows.length:0
-    for (let i = 0; i < size; i++) 
-    {
-        content += `<div class="movieContainer flex align cursor">
-                        <div class="movieId" hidden>${data.movieInfo.rows[i].ID}</div>
-                        <img src="${data.movieInfo.rows[i].POSTER}" height="85px">
-                        <div class = "movieName">${data.movieInfo.rows[i].TITLE}</div>
-                    </div>`
-        
+    for (const movie of rows) {
+        const card = document.createElement("div");
+        card.className = "movieContainer flex align cursor";
+
+        const idEl = document.createElement("div");
+        idEl.className = "movieId";
+        idEl.hidden = true;
+        idEl.textContent = String(movie.ID);
+
+        const img = document.createElement("img");
+        img.src = movie.POSTER || "";
+        img.alt = movie.TITLE || "";
+        img.height = 85;
+
+        const nameEl = document.createElement("div");
+        nameEl.className = "movieName";
+        nameEl.textContent = movie.TITLE || "";
+
+        card.append(idEl, img, nameEl);
+        card.addEventListener("click", () => {
+            window.location.href = `/movie?ID=${encodeURIComponent(movie.ID)}`;
+        });
+
+        fragment.appendChild(card);
     }
-    console.log(content)
-    document.querySelector(".allMovieContainer").innerHTML = content;
-    content = ""
 
-
-
-
-
-
-    // Adding eventlistener to all the movies.
-    document.querySelectorAll(".movieContainer").forEach(movie => {
-        movie.addEventListener("click", () => {
-            let movieID = movie.querySelector(".movieId").innerText
-            window.location.href = `/movie?ID=${movieID}`
-        })
-    })
-   
-    
-})
-
-
-
-
+    container.appendChild(fragment);
+});

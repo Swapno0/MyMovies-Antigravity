@@ -1,147 +1,117 @@
-import { fileURLToPath } from 'url';
-import { dirname } from 'path';
-import path from 'path';
-import { ApiError } from "../utils/ApiError.js"
-import { uploader } from "../utils/cloudinary.js"
-import { ApiResponse } from '../utils/ApiResponse.js';
-import { SQLexecuter } from '../DB/database.js';
-import bcrypt from "bcrypt"
-import { json } from 'stream/consumers';
+import { qualify, SQLexecuter } from "../DB/database.js";
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = dirname(__filename);
+export async function getAllGenres() {
+    return SQLexecuter(`SELECT * FROM ${qualify("genre")} ORDER BY title ASC`);
+}
 
+export async function getAllLanguage() {
+    return SQLexecuter(`SELECT * FROM ${qualify("language")} ORDER BY title ASC`);
+}
 
-const getAllGenres = (async (req, res) => {
-    let sql = `SELECT * FROM MYMOVIES.GENRE`
-    const allGenre = await SQLexecuter(sql)
-    return allGenre;
-})
+export async function getAllMovies() {
+    return SQLexecuter(
+        `SELECT * FROM ${qualify("movie")} ORDER BY avgrating DESC, releasedate DESC`
+    );
+}
 
-const getAllLanguage = (async (req, res) => {
-    let sql = `SELECT * FROM MYMOVIES.LANGUAGE`
-    const allLanguage = await SQLexecuter(sql)
-    return allLanguage;
-})
+function parseFilterDate(raw) {
+    if (!raw || typeof raw !== "string") return null;
+    const trimmed = raw.trim();
+    if (!trimmed) return null;
 
+    // Accept YYYY-MM-DD
+    if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+        return trimmed;
+    }
+    // Accept MM/DD/YYYY
+    const mdy = trimmed.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+    if (mdy) {
+        const [, mm, dd, yyyy] = mdy;
+        return `${yyyy}-${mm.padStart(2, "0")}-${dd.padStart(2, "0")}`;
+    }
+    return null;
+}
 
+export async function filter(req, res) {
+    let data = {};
+    let genre = [];
+    let language = [];
 
-
-const getAllMovies = (async(req,res) => {
-    let sql = `SELECT * FROM MYMOVIES.MOVIE`
-    const allMovies = await SQLexecuter(sql)
-    return allMovies
-})
-
-const filter = (async(req,res) => {
-    
-    let {data,genre,language} = req.body
-    data = JSON.parse(data)
-    genre = JSON.parse(genre)
-    language = JSON.parse(language)
-    
-    let sql
-    
-    // When genre is selected.
-    if (genre.length > 0) 
-    {
-        sql = `SELECT M.ID
-                    FROM MOVIE M JOIN MOVIE_GENRE MG ON M.ID = MG.MOVIEID
-                    JOIN GENRE G ON MG.GENREID = G.ID
-                    JOIN LANGUAGE L ON M.LANGUAGE = L.TITLE
-                    `
-        sql += `WHERE G.ID IN (`
-
-        for (let i = 0; i < genre.length; i++)
-        {
-            if (i != genre.length-1) sql += `${genre[i]},`
-            else sql += `${genre[i]}`
-        }
-        sql += `) `
-
-        if (language.length == 1) {
-            sql += `AND
-                    L.ID = '${language[0]}' `
-        }
-
-        if (data.rating!="") 
-        {
-            sql += `AND
-                    M.AVGRATING <= ${data.rating} `
-        }
-
-        if (data.startDate!="" && data.endDate!="") 
-        {
-            sql += `AND
-                    M.RELEASEDATE >= TO_DATE('${data.startDate}','MM/DD/YYYY') AND M.RELEASEDATE <= TO_DATE('${data.endDate}','MM/DD/YYYY') `
-        }
-
-        if (data.duration!="") {
-            sql += `AND
-                    M.DURATION <= ${data.duration} `
-        }
-
-        sql += `
-                GROUP BY M.ID
-                HAVING COUNT(M.ID) = ${genre.length}`
-
-        
-        
+    try {
+        data = typeof req.body.data === "string" ? JSON.parse(req.body.data) : req.body.data || {};
+        genre = typeof req.body.genre === "string" ? JSON.parse(req.body.genre) : req.body.genre || [];
+        language = typeof req.body.language === "string" ? JSON.parse(req.body.language) : req.body.language || [];
+    } catch {
+        return res.status(400).json({ error: "Invalid filter payload" });
     }
 
+    const genreIds = Array.isArray(genre)
+        ? genre.map(Number).filter((n) => Number.isInteger(n) && n > 0)
+        : [];
+    const languageIds = Array.isArray(language)
+        ? language.map(Number).filter((n) => Number.isInteger(n) && n > 0)
+        : [];
 
-    // When genre is not selected.
-    if (genre.length == 0) 
-    {
-        sql = `SELECT M.ID
-                FROM MOVIE M JOIN LANGUAGE L ON M.LANGUAGE = L.TITLE
-                `
-        
+    const conditions = [];
+    const params = [];
+    let joins = `JOIN ${qualify("language")} l ON m.language = l.title`;
 
-        if (language.length == 1) {
-            sql += `WHERE L.ID = ${language[0]} `
-        }
+    if (genreIds.length > 0) {
+        joins += ` JOIN ${qualify("movie_genre")} mg ON m.id = mg.movieid`;
+        params.push(genreIds);
+        conditions.push(`mg.genreid = ANY($${params.length}::int[])`);
+    }
 
-        if (data.rating!="") {
-            if (language.length == 1) sql += `AND `
-            else sql += `WHERE `
-            sql += `M.AVGRATING <= ${data.rating} `
-        }
+    if (languageIds.length === 1) {
+        params.push(languageIds[0]);
+        conditions.push(`l.id = $${params.length}`);
+    }
 
-        if (data.startDate!="" && data.endDate!="") 
-        {
-            if (language.length==1 || data.rating!="") sql += `AND `
-            else sql += `WHERE `
-            sql += `M.RELEASEDATE >= TO_DATE('${data.startDate}','MM/DD/YYYY') AND M.RELEASEDATE <= TO_DATE('${data.endDate}','MM/DD/YYYY') `
-        }
-
-        if(data.duration!="") {
-            if (language.length==1 || data.rating!="" || (data.startDate!="" && data.endDate!="")) sql += `AND `
-            else sql += `WHERE `
-            sql += `M.DURATION <= ${data.duration} `
+    if (data.rating !== undefined && data.rating !== "") {
+        const minRating = Number(data.rating);
+        if (!Number.isNaN(minRating)) {
+            params.push(minRating);
+            conditions.push(`m.avgrating >= $${params.length}`);
         }
     }
 
-
-
-    
-    let movieIDs = await SQLexecuter(sql);
-    console.log(movieIDs.rows)
-
-    // now we bring the movie info to the frontend.
-    let sql2 =``
-    if (movieIDs.rows.length > 0) sql2 = `SELECT * FROM MOVIE WHERE `
-    for (let i = 0; i < movieIDs.rows.length; i++) {
-        if (i != movieIDs.rows.length-1) sql2 += `MOVIE.ID = ${movieIDs.rows[i].ID} OR `
-        else sql2 += `MOVIE.ID = ${movieIDs.rows[i].ID}`
+    const startDate = parseFilterDate(data.startDate);
+    const endDate = parseFilterDate(data.endDate);
+    if (startDate && endDate) {
+        params.push(startDate, endDate);
+        conditions.push(`m.releasedate >= $${params.length - 1}::date AND m.releasedate <= $${params.length}::date`);
+    } else if (startDate) {
+        params.push(startDate);
+        conditions.push(`m.releasedate >= $${params.length}::date`);
+    } else if (endDate) {
+        params.push(endDate);
+        conditions.push(`m.releasedate <= $${params.length}::date`);
     }
-    // console.log(sql2)
-    
-    let movieInfo
-    if(sql2!="") movieInfo = await SQLexecuter(sql2);
 
-    return res.json({movieInfo})
-})
+    if (data.duration !== undefined && data.duration !== "") {
+        const maxDuration = Number(data.duration);
+        if (!Number.isNaN(maxDuration) && maxDuration > 0) {
+            params.push(maxDuration);
+            conditions.push(`m.duration <= $${params.length}`);
+        }
+    }
 
+    const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
+    let groupHaving = "";
+    if (genreIds.length > 0) {
+        params.push(genreIds.length);
+        groupHaving = `GROUP BY m.id HAVING COUNT(DISTINCT mg.genreid) = $${params.length}`;
+    }
 
-export {getAllGenres,getAllMovies,getAllLanguage,filter}
+    const sql = `
+        SELECT m.*
+        FROM ${qualify("movie")} m
+        ${joins}
+        ${whereClause}
+        ${groupHaving}
+        ORDER BY m.avgrating DESC, m.releasedate DESC
+    `;
+
+    const movieInfo = await SQLexecuter(sql, params);
+    return res.json({ movieInfo });
+}

@@ -1,669 +1,362 @@
-// import { application } from "express"
+const cast_set = new Set();
+const director_set = new Set();
+const movie_award_set = new Set();
+const genre_set = new Set();
 
-let cast_set = new Set()
-let director_set = new Set()
-let movie_award_set = new Set()
-let genre_set = new Set()
+function createEl(tag, className, text) {
+    const el = document.createElement(tag);
+    if (className) el.className = className;
+    if (text !== undefined) el.textContent = text;
+    return el;
+}
 
+function createCrossBtn(onClick) {
+    const crossWrap = createEl("div", "cross_btn cursor");
+    const img = document.createElement("img");
+    img.src = "/images/icons/cross_icon.svg";
+    img.alt = "Remove";
+    crossWrap.appendChild(img);
+    crossWrap.addEventListener("click", onClick);
+    return crossWrap;
+}
 
+// --- GENRES ---
+document.querySelectorAll(".genreContainer .genreBox").forEach((box) => {
+    const genreID = box.querySelector(".genreID").innerText.trim();
+    const genreName = box.querySelector(".genreName").innerText.trim();
+    genre_set.add({ genreID, genreName });
+});
 
+function renderGenres() {
+    const container = document.querySelector(".container5 .genreContainer");
+    container.replaceChildren();
+    for (const item of genre_set) {
+        const box = createEl("div", "genreBox flex align");
+        const info = createEl("div", "genreInfo flex align");
+        const idEl = createEl("div", "genreID", item.genreID);
+        idEl.hidden = true;
+        const nameEl = createEl("div", "genreName", item.genreName);
+        info.append(idEl, nameEl);
 
-
-// Intitially adding existing genre to the genre_set.
-document.querySelectorAll(".genreContainer .genreBox").forEach(box => {
-    const genreID = box.querySelector(".genreID").innerText
-    const genreName = box.querySelector(".genreName").innerText
-    const data = { genreID, genreName }
-    genre_set.add(data)
-})
-
-// Adding functionality to cross btn of genre.
-document.querySelectorAll(".genreContainer .genreBox").forEach(box => {
-    const genreID = box.querySelector(".genreID").innerText
-
-    box.querySelector(".cross_btn").addEventListener("click", () => {
-        for (let item of genre_set) {
-            if (genreID === item.genreID) {
-                genre_set.delete(item)
-                box.querySelector(".genreName").hidden = true
-                box.querySelector(".cross_btn").hidden = true
-                box.style.height = "0px"
-                box.style.width = "0px"
-                box.style.padding = "0px"
-                box.style.margin = "0px"
-            }
-        }
-    })
-})
-
-
-//Adding functionalities to add genre to genre_set.
-let check_equal = false
-document.querySelectorAll(".genreUpdateContainer .genreBox").forEach(box => {
-    box.addEventListener("click", () => {
-        let genreID = box.querySelector(".genreID").innerText
-        let genreName = box.querySelector(".genreName").innerText
-        const data = { genreID, genreName }
-        for (const item of genre_set) {
-            if (item.genreID == genreID) {
-                console.log("not added")
-                check_equal = true
-            }
-        }
-        if (check_equal == false) {
-            console.log("added")
-            genre_set.add(data)
-        }
-
-
-
-
-        let content = ""
-        for (let items of genre_set) {
-            content +=
-                `
-            <div class="genreBox flex align">
-                <div class="genreInfo flex align">
-                    <div class="genreID" hidden>${items.genreID}</div>
-                    <div class="genreName">${items.genreName}</div>
-                </div>
-    
-                <div class="cross_btn cursor"><img src="/images/icons/cross_icon.svg" alt=""></div>
-            </div>
-            `
-        }
-        document.querySelector(".container5 .genreContainer").innerHTML = content
-        genreName = ""
-        genreID = ""
-        check_equal = false
-
-
-
-        // Adding fuctionality to cross btn of genre.
-        document.querySelectorAll(".container5 .genreContainer .genreBox").forEach(box => {
-            const genreID = box.querySelector(".genreID").innerText
-
-            box.querySelector(".cross_btn").addEventListener("click", () => {
-                for (let item of genre_set) {
-                    if (genreID === item.genreID) {
-                        genre_set.delete(item)
-                        box.querySelector(".genreName").hidden = true
-                        box.querySelector(".cross_btn").hidden = true
-                        box.style.height = "0px"
-                        box.style.width = "0px"
-                        box.style.padding = "0px"
-                        box.style.margin = "0px"
-                    }
-                }
+        box.append(
+            info,
+            createCrossBtn(() => {
+                genre_set.delete(item);
+                renderGenres();
             })
-        })
-    })
-})
+        );
+        container.appendChild(box);
+    }
+}
+renderGenres();
 
+document.querySelectorAll(".genreUpdateContainer .genreBox").forEach((box) => {
+    box.addEventListener("click", () => {
+        const genreID = box.querySelector(".genreID").innerText.trim();
+        const genreName = box.querySelector(".genreName").innerText.trim();
+        const exists = Array.from(genre_set).some((item) => item.genreID === genreID);
+        if (!exists) {
+            genre_set.add({ genreID, genreName });
+            renderGenres();
+        }
+    });
+});
 
+// --- CAST ---
+document.querySelectorAll(".castInfo .castBox").forEach((box) => {
+    const celebName = box.querySelector(".info .name").innerText.trim();
+    const celebID = box.querySelector(".info .celebID").innerText.trim();
+    const image = box.querySelector(".info img").src;
+    const role = box.querySelector(".info .role").innerText.trim();
+    cast_set.add({ celebID, celebName, image, role });
+});
 
+function renderCast() {
+    const container = document.querySelector(".castInfo");
+    container.replaceChildren();
+    for (const cast of cast_set) {
+        const box = createEl("div", "castBox flex align");
+        const info = createEl("div", "info flex align");
+        const idEl = createEl("div", "celebID", cast.celebID);
+        idEl.hidden = true;
 
+        const img = document.createElement("img");
+        img.src = cast.image || "";
+        img.alt = cast.celebName || "";
+        img.width = 65;
+        img.height = 83;
 
-// Initially adding the existing cast of the movies to cast_set.
-document.querySelectorAll(".castInfo .castBox").forEach(box => {
-    const celebName = box.querySelector(".info .name").innerText
-    const celebID = box.querySelector(".info .celebID").innerText
-    const image = box.querySelector(".info img").src
-    const role = box.querySelector(".info .role").innerText
+        const nameRole = createEl("div", "name_role");
+        nameRole.append(
+            createEl("div", "name", cast.celebName),
+            createEl("div", "role", cast.role)
+        );
+        info.append(idEl, img, nameRole);
 
-    const data = { celebID, celebName, image, role }
-    cast_set.add(data)
-})
+        box.append(
+            info,
+            createCrossBtn(() => {
+                cast_set.delete(cast);
+                renderCast();
+            })
+        );
+        container.appendChild(box);
+    }
+}
+renderCast();
 
-// let elm = document.querySelector(".basicInfoUpdateBox")
-// elm.querySelector(".moviesName input").value = document.querySelector(".basicInfo .movieTitle").innerText
-// let year = document.querySelector(".basicInfo .movieReleaseDate").innerText.split(":")[1].split("-")[0].trim()
-// let month = document.querySelector(".basicInfo .movieReleaseDate").innerText.split(":")[1].split("-")[1].trim()
-// let day = document.querySelector(".basicInfo .movieReleaseDate").innerText.split(":")[1].split("-")[2].trim()
-// elm.querySelector(".releaseDate input").value = `${month}/${day}/${year}`
-// elm.querySelector(".duration input").value = document.querySelector(".basicInfo .movieDuration").innerText.split(":")[1].split("mins")[0].trim()
-// elm.querySelector(".language input").value = document.querySelector(".basicInfo .movieLanguage").innerText.split(":")[1].trim()
-// elm.querySelector(".country input").value = document.querySelector(".basicInfo .movieCountry").innerText.split(":")[1].trim()
-// elm.querySelector(".description textarea").value = document.querySelector(".basicInfo .movieDescription").innerText
-
-
-
-
-
-// Adding Functionality to searchbox of cast.
-let searchBox = document.querySelector(".container2 .updateCastInfo .searchBox .searchBox")
+const searchBox = document.querySelector(".container2 .updateCastInfo .searchBox .searchBox");
 searchBox.addEventListener("input", function () {
-    const input = this.value
-    // console.log(input)
-    for (celeb of document.querySelectorAll(".celebShowBox .castBox")) {
-
-        if (celeb.querySelector(".name").innerText.toLowerCase().includes(input.toLowerCase())) {
-            console.log(200)
-            celeb.style.display = ""
-        } else {
-            celeb.style.display = "none"
-            console.log(400)
-        }
+    const input = this.value.toLowerCase();
+    for (const celeb of document.querySelectorAll(".celebShowBox .castBox")) {
+        const name = celeb.querySelector(".name").innerText.toLowerCase();
+        celeb.style.display = name.includes(input) ? "" : "none";
     }
-})
+});
 
-
-// Adding functionalities to the cross button.
-document.querySelectorAll(".castInfo .castBox").forEach(box => {
-    const celebID = box.querySelector(".celebID").innerText
-    const role = box.querySelector(".name_role .role").innerText
-
-    box.querySelector(".cross_btn").addEventListener("click", () => {
-        for (let item of cast_set) {
-            if (celebID === item.celebID && role === item.role) {
-                cast_set.delete(item)
-                box.querySelector(".info img").hidden = true
-                box.querySelector(".info .name_role").hidden = true
-                box.querySelector(".cross_btn").hidden = true
-                box.style.height = "0px"
-                box.style.width = "0px"
-                box.style.padding = "0px"
-                box.style.margin = "0px"
-            }
-        }
-    })
-})
-
-
-//Adding functionality to clicking the castBox
-document.querySelectorAll(".celebShowBox .castBox").forEach(box => {
+let selectedCastCandidate = null;
+document.querySelectorAll(".celebShowBox .castBox").forEach((box) => {
     box.addEventListener("click", () => {
-        const data = box.innerHTML
-        document.querySelector(".selectPortion .celebSelected").innerHTML = `${data}`
-    })
-})
+        const celebName = box.querySelector(".name").innerText.trim();
+        const celebID = box.querySelector(".celebID").innerText.trim();
+        const image = box.querySelector("img").src;
+        selectedCastCandidate = { celebName, celebID, image };
 
+        const selectedEl = document.querySelector(".selectPortion .celebSelected");
+        selectedEl.replaceChildren();
+        const info = createEl("div", "info flex align");
+        const idEl = createEl("div", "celebID", celebID);
+        idEl.hidden = true;
+        const img = document.createElement("img");
+        img.src = image;
+        img.alt = celebName;
+        img.width = 65;
+        img.height = 83;
+        const nameRole = createEl("div", "name_role");
+        nameRole.appendChild(createEl("div", "name", celebName));
+        info.append(idEl, img, nameRole);
+        selectedEl.appendChild(info);
+    });
+});
 
-
-
-// Adding functionality to add button.
-let equal = false
 document.querySelector(".updateCastInfo .addBtn").addEventListener("click", () => {
-    let celebName = document.querySelector(".selectPortion .celebSelected .name").innerText
-    let image = document.querySelector(".selectPortion .celebSelected img").src
-    let celebID = document.querySelector(".selectPortion .celebSelected .celebID").innerText
-    let role = document.querySelector(".selectPortion .roleBox input").value
-    let castData = { celebName, celebID, image, role }
-
-    if (role != "" && celebName != "" && image != "" && celebID != "") {
-        for (const data of cast_set) {
-            if (data.celebID == castData.celebID && data.role == castData.role) {
-                equal = true
-            }
-        }
-        if (equal == false) {
-            cast_set.add(castData)
+    const role = document.querySelector(".selectPortion .roleBox input").value.trim();
+    if (selectedCastCandidate && role) {
+        const exists = Array.from(cast_set).some(
+            (d) => d.celebID === selectedCastCandidate.celebID && d.role === role
+        );
+        if (!exists) {
+            cast_set.add({ ...selectedCastCandidate, role });
+            renderCast();
         }
     }
+    selectedCastCandidate = null;
+    document.querySelector(".selectPortion .roleBox input").value = "";
+    document.querySelector(".selectPortion .celebSelected").replaceChildren();
+});
 
-    let content = ""
-    for (let cast of cast_set) {
-        content +=
-            `
-        <div class="castBox flex align">
-            <div class="info flex align">
-                <div class="celebID" hidden>${cast.celebID}</div>
-                <img src="${cast.image}" alt="" width="65px" height="83px">
-                <div class="name_role">
-                    <div class="name">
-                        ${cast.celebName}
-                    </div>
-                    <div class="role">
-                        ${cast.role}
-                    </div>
-                </div>
-            </div>
-            <div class="cross_btn cursor"><img src="/images/icons/cross_icon.svg" alt=""></div>
-        </div>
-        `
+// --- DIRECTORS ---
+document.querySelectorAll(".directorInfo .directorBox").forEach((box) => {
+    const celebName = box.querySelector(".info .name").innerText.trim();
+    const celebID = box.querySelector(".info .celebID").innerText.trim();
+    const image = box.querySelector(".info img").src;
+    director_set.add({ celebID, celebName, image });
+});
+
+function renderDirectors() {
+    const container = document.querySelector(".directorInfo");
+    container.replaceChildren();
+    for (const director of director_set) {
+        const box = createEl("div", "directorBox flex align");
+        const info = createEl("div", "info flex align");
+        const idEl = createEl("div", "celebID", director.celebID);
+        idEl.hidden = true;
+
+        const img = document.createElement("img");
+        img.src = director.image || "";
+        img.alt = director.celebName || "";
+        img.width = 65;
+        img.height = 83;
+
+        const nameRole = createEl("div", "name_role");
+        nameRole.appendChild(createEl("div", "name", director.celebName));
+        info.append(idEl, img, nameRole);
+
+        box.append(
+            info,
+            createCrossBtn(() => {
+                director_set.delete(director);
+                renderDirectors();
+            })
+        );
+        container.appendChild(box);
     }
-    document.querySelector(".castInfo").innerHTML = content
+}
+renderDirectors();
 
-
-    celebName = ""
-    celebID = ""
-    image = ""
-    role = ""
-    equal = false
-    document.querySelector(".selectPortion .roleBox input").value = ""
-    document.querySelector(".selectPortion .celebSelected").innerHTML = ""
-
-
-
-
-
-
-
-
-
-    // Adding functionalities to the cross button.
-    document.querySelectorAll(".castInfo .castBox").forEach(box => {
-        const celebID = box.querySelector(".celebID").innerText
-        const role = box.querySelector(".name_role .role").innerText
-
-        box.querySelector(".cross_btn").addEventListener("click", () => {
-            for (let item of cast_set) {
-                if (celebID === item.celebID && role === item.role) {
-                    cast_set.delete(item)
-                    box.querySelector(".info img").hidden = true
-                    box.querySelector(".info .name_role").hidden = true
-                    box.querySelector(".cross_btn").hidden = true
-                    box.style.height = "0px"
-                    box.style.width = "0px"
-                    box.style.padding = "0px"
-                    box.style.margin = "0px"
-                }
-            }
-        })
-    })
-})
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-//// Director Functionalities.
-
-// Initially adding the existing cast of the movies to cast_set.
-document.querySelectorAll(".directorInfo .directorBox").forEach(box => {
-    const celebName = box.querySelector(".info .name").innerText
-    const celebID = box.querySelector(".info .celebID").innerText
-    const image = box.querySelector(".info img").src
-
-    const data = { celebID, celebName, image }
-    director_set.add(data)
-})
-
-
-
-
-
-// Adding Functionality to searchbox of cast.
-let searchBox_d = document.querySelector(".container3 .updateDirectorInfo .searchBox .searchBox")
-searchBox_d.addEventListener("input", function () {
-    const input = this.value
-    // console.log(input)
-    for (celeb of document.querySelectorAll(".updateDirectorInfo .celebShowBox .directorBox")) {
-
-        if (celeb.querySelector(".name").innerText.toLowerCase().includes(input.toLowerCase())) {
-            console.log(200)
-            celeb.style.display = ""
-        } else {
-            celeb.style.display = "none"
-            console.log(400)
-        }
+const searchBoxD = document.querySelector(".container3 .updateDirectorInfo .searchBox .searchBox");
+searchBoxD.addEventListener("input", function () {
+    const input = this.value.toLowerCase();
+    for (const celeb of document.querySelectorAll(".updateDirectorInfo .celebShowBox .directorBox")) {
+        const name = celeb.querySelector(".name").innerText.toLowerCase();
+        celeb.style.display = name.includes(input) ? "" : "none";
     }
-})
+});
 
-
-// Adding functionalities to the cross button.
-document.querySelectorAll(".directorInfo .directorBox").forEach(box => {
-    const celebID = box.querySelector(".celebID").innerText
-
-    box.querySelector(".cross_btn").addEventListener("click", () => {
-        for (let item of director_set) {
-            if (celebID === item.celebID) {
-                director_set.delete(item)
-                box.querySelector(".info img").hidden = true
-                box.querySelector(".info .name_role").hidden = true
-                box.querySelector(".cross_btn").hidden = true
-                box.style.height = "0px"
-                box.style.width = "0px"
-                box.style.padding = "0px"
-                box.style.margin = "0px"
-            }
-        }
-    })
-})
-
-
-//Adding functionality to clicking the castBox
-document.querySelectorAll(".updateDirectorInfo .celebShowBox .directorBox").forEach(box => {
+let selectedDirectorCandidate = null;
+document.querySelectorAll(".updateDirectorInfo .celebShowBox .directorBox").forEach((box) => {
     box.addEventListener("click", () => {
-        const data = box.innerHTML
-        document.querySelector(".updateDirectorInfo .selectPortion .celebSelected").innerHTML = `${data}`
-    })
-})
+        const celebName = box.querySelector(".name").innerText.trim();
+        const celebID = box.querySelector(".celebID").innerText.trim();
+        const image = box.querySelector("img").src;
+        selectedDirectorCandidate = { celebName, celebID, image };
 
+        const selectedEl = document.querySelector(".updateDirectorInfo .selectPortion .celebSelected");
+        selectedEl.replaceChildren();
+        const info = createEl("div", "info flex align");
+        const idEl = createEl("div", "celebID", celebID);
+        idEl.hidden = true;
+        const img = document.createElement("img");
+        img.src = image;
+        img.alt = celebName;
+        img.width = 65;
+        img.height = 83;
+        const nameRole = createEl("div", "name_role");
+        nameRole.appendChild(createEl("div", "name", celebName));
+        info.append(idEl, img, nameRole);
+        selectedEl.appendChild(info);
+    });
+});
 
-
-
-// Adding functionality to add button.
-let equal_d = false
 document.querySelector(".updateDirectorInfo .addBtn").addEventListener("click", () => {
-    let celebName = document.querySelector(".updateDirectorInfo .selectPortion .celebSelected .name").innerText
-    let image = document.querySelector(".updateDirectorInfo .selectPortion .celebSelected img").src
-    let celebID = document.querySelector(".updateDirectorInfo .selectPortion .celebSelected .celebID").innerText
-    let directorData = { celebName, celebID, image }
-
-    if (celebName != "" && image != "" && celebID != "") {
-        for (const data of director_set) {
-            if (data.celebID == directorData.celebID && data.role == directorData.role) {
-                equal_d = true
-            }
-        }
-        if (equal_d == false) {
-            director_set.add(directorData)
+    if (selectedDirectorCandidate) {
+        const exists = Array.from(director_set).some(
+            (d) => d.celebID === selectedDirectorCandidate.celebID
+        );
+        if (!exists) {
+            director_set.add({ ...selectedDirectorCandidate });
+            renderDirectors();
         }
     }
+    selectedDirectorCandidate = null;
+    document.querySelector(".updateDirectorInfo .selectPortion .celebSelected").replaceChildren();
+});
 
-    let content = ""
-    for (let director of director_set) {
-        content +=
-            `
-        <div class="directorBox flex align">
-            <div class="info flex align">
-                <div class="celebID" hidden>${director.celebID}</div>
-                <img src="${director.image}" alt="" width="65px" height="83px">
-                <div class="name_role">
-                    <div class="name">
-                        ${director.celebName}
-                    </div>
-                </div>
-            </div>
-            <div class="cross_btn cursor"><img src="/images/icons/cross_icon.svg" alt=""></div>
-        </div>
-        `
+// --- MOVIE AWARDS ---
+document.querySelectorAll(".awardInfoContainer .awardContainer").forEach((box) => {
+    const awardID = box.querySelector(".awardID").innerText.trim();
+    const awardName = box.querySelector(".awardName").innerText.trim();
+    const recieveDate = box.querySelector(".awardRecieveDate").innerText.trim();
+    movie_award_set.add({ awardID, awardName, recieveDate });
+});
+
+function renderMovieAwards() {
+    const container = document.querySelector(".awardInfoContainer");
+    container.replaceChildren();
+    for (const item of movie_award_set) {
+        const outer = createEl("div", "awardContainer flex align");
+        const info = createEl("div", "awardInfo flex align");
+        const inner = createEl("div", "id_name_date");
+        const idEl = createEl("div", "awardID", item.awardID);
+        idEl.hidden = true;
+        inner.append(
+            idEl,
+            createEl("div", "awardName", item.awardName),
+            createEl("div", "awardRecieveDate", item.recieveDate)
+        );
+        info.append(
+            inner,
+            createCrossBtn(() => {
+                movie_award_set.delete(item);
+                renderMovieAwards();
+            })
+        );
+        outer.appendChild(info);
+        container.appendChild(outer);
     }
-    document.querySelector(".directorInfo").innerHTML = content
+}
+renderMovieAwards();
 
-
-    celebName = ""
-    celebID = ""
-    image = ""
-    equal_d = false
-    document.querySelector(".updateDirectorInfo .selectPortion .celebSelected").innerHTML = ""
-
-
-
-
-
-
-
-
-
-    // Adding functionalities to the cross button.
-    document.querySelectorAll(".directorInfo .directorBox").forEach(box => {
-        const celebID = box.querySelector(".celebID").innerText
-
-        box.querySelector(".cross_btn").addEventListener("click", () => {
-            for (let item of director_set) {
-                if (celebID === item.celebID) {
-                    director_set.delete(item)
-                    box.querySelector(".info img").hidden = true
-                    box.querySelector(".info .name_role").hidden = true
-                    box.querySelector(".cross_btn").hidden = true
-                    box.style.height = "0px"
-                    box.style.width = "0px"
-                    box.style.padding = "0px"
-                    box.style.margin = "0px"
-                }
-            }
-        })
-    })
-    console.log(cast_set)
-    console.log(director_set)
-})
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-// Movie Award Functionalities.
-// Initially inserting the given awards in movie_award_set.
-document.querySelectorAll(".awardInfoContainer .awardContainer").forEach(box => {
-    const awardID = box.querySelector(".awardID").innerText
-    const awardName = box.querySelector(".awardName").innerText
-    const recieveDate = box.querySelector(".awardRecieveDate").innerText
-    let data = { awardID, awardName, recieveDate }
-    // console.log(data)
-    movie_award_set.add(data)
-})
-
-
-// Adding Functionality to cross_btn.
-document.querySelectorAll(".awardInfoContainer .awardContainer").forEach(box => {
-    const awardID = box.querySelector(".id_name_date .awardID").innerText
-    const awardName = box.querySelector(".id_name_date .awardName").innerText
-    const recieveDate = box.querySelector(".id_name_date .awardRecieveDate").innerText
-
-    box.querySelector(".cross_btn").addEventListener("click", () => {
-        for (let item of movie_award_set) {
-            if (awardID === item.awardID && recieveDate == item.recieveDate) {
-                movie_award_set.delete(item)
-                box.querySelector(".id_name_date .awardName").hidden = true
-                box.querySelector(".id_name_date .awardRecieveDate").hidden = true
-                box.querySelector(".cross_btn").hidden = true
-                box.style.height = "0px"
-                box.style.width = "0px"
-                box.style.padding = "0px"
-                box.style.margin = "0px"
-            }
-        }
-    })
-})
-
-
-
-//adding functionalities to clicking on the award boxes.
-document.querySelectorAll(".awardInfoUpdateContainer .awardUpdateContainer").forEach(box => {
-    let awardID = box.querySelector(".awardUpdateInfo .awardID").innerText
-    let awardName = box.querySelector(".awardUpdateInfo .awardName").innerText
+let selectedAwardCandidate = null;
+document.querySelectorAll(".awardInfoUpdateContainer .awardUpdateContainer").forEach((box) => {
+    const awardID = box.querySelector(".awardUpdateInfo .awardID").innerText.trim();
+    const awardName = box.querySelector(".awardUpdateInfo .awardName").innerText.trim();
     box.addEventListener("click", () => {
-        document.querySelector(".awardInfoUpdateContainer .options .awardSelectedBox").innerHTML = `
-        <div class = "awardSelectedInfo flex align justify">
-            <div class = "awardID" hidden>${awardID}</div>
-            <div class = "awardName">${awardName}</div>
-        </div>
-        `
-    })
-})
+        selectedAwardCandidate = { awardID, awardName };
+        const selectedBox = document.querySelector(".awardInfoUpdateContainer .options .awardSelectedBox");
+        selectedBox.replaceChildren();
 
+        const info = createEl("div", "awardSelectedInfo flex align justify");
+        const idEl = createEl("div", "awardID", awardID);
+        idEl.hidden = true;
+        info.append(idEl, createEl("div", "awardName", awardName));
+        selectedBox.appendChild(info);
+    });
+});
 
-// adding functionality to add award button.
-let a_equal = false
 document.querySelector(".awardInfoUpdateContainer .options .addAwardBtn").addEventListener("click", () => {
-    let awardID = document.querySelector(".awardInfoUpdateContainer .options .awardSelectedBox .awardSelectedInfo .awardID").innerText
-    let awardName = document.querySelector(".awardInfoUpdateContainer .options .awardSelectedBox .awardSelectedInfo .awardName").innerText
-    let recieveDate = document.querySelector(".awardInfoUpdateContainer .options .recieveDateBox input").value
-    let awardData = { awardID, awardName, recieveDate }
-
-    if (awardID != "" && awardName != "" && recieveDate != "") {
-        for (const data of movie_award_set) {
-            if (data.awardID == awardID && data.recieveDate == recieveDate) {
-                a_equal = true
-            }
-        }
-        if (a_equal == false) {
-            movie_award_set.add(awardData)
+    const recieveDate = document.querySelector(".awardInfoUpdateContainer .options .recieveDateBox input").value.trim();
+    if (selectedAwardCandidate && recieveDate) {
+        const exists = Array.from(movie_award_set).some(
+            (d) => d.awardID === selectedAwardCandidate.awardID && d.recieveDate === recieveDate
+        );
+        if (!exists) {
+            movie_award_set.add({ ...selectedAwardCandidate, recieveDate });
+            renderMovieAwards();
         }
     }
+    selectedAwardCandidate = null;
+    document.querySelector(".awardInfoUpdateContainer .options .awardSelectedBox").replaceChildren();
+    document.querySelector(".awardInfoUpdateContainer .options .recieveDateBox input").value = "";
+});
 
-    let content = ""
-    for (let item of movie_award_set) {
-        content +=
-            `
-        <div class="awardContainer flex align">
-            <div class="awardInfo flex align">
-                <div class="id_name_date">
-                    <div class="awardID" hidden>${item.awardID}</div>
-                    <div class="awardName">${item.awardName}</div>
-                    <div class="awardRecieveDate">${item.recieveDate}</div>
-                </div>
-                <div class="cross_btn cursor"><img src="/images/icons/cross_icon.svg" alt=""></div>
-            </div>
-        </div>
-        `
-    }
-    document.querySelector(".awardInfoContainer").innerHTML = content
+// --- SUBMIT UPDATE ---
+document.querySelector(".updateBtn").addEventListener("click", async () => {
+    const movieID = document.querySelector(".container1 .basicInfo .movieID").innerText.trim();
+    const changed_movieTitle = document.querySelector(".basicInfoUpdateBox .moviesName input").value;
+    const changed_releaseDate = document.querySelector(".basicInfoUpdateBox .releaseDate input").value;
+    const changed_duration = document.querySelector(".basicInfoUpdateBox .duration input").value;
+    const changed_language = document.querySelector(".basicInfoUpdateBox .language input").value;
+    const changed_country = document.querySelector(".basicInfoUpdateBox .country input").value;
+    const changed_description = document.querySelector(".basicInfoUpdateBox .description textarea").value;
+    const changed_poster = document.querySelector(".basicInfoUpdateBox .poster input").files[0];
+    const changed_coverPhoto = document.querySelector(".basicInfoUpdateBox .coverPhoto input").files[0];
 
+    const movieData = {
+        movieID,
+        changed_movieTitle,
+        changed_releaseDate,
+        changed_duration,
+        changed_language,
+        changed_country,
+        changed_description,
+    };
 
-    awardID = ""
-    awardName = ""
-    recieveDate = ""
-    a_equal = false
-    document.querySelector(".awardInfoUpdateContainer .options .awardSelectedBox").innerHTML = ""
-    document.querySelector(".awardInfoUpdateContainer .options .recieveDateBox input").value = ""
+    const allData = new FormData();
+    allData.append("movieData", JSON.stringify(movieData));
+    allData.append("poster", changed_poster);
+    allData.append("coverPhoto", changed_coverPhoto);
+    allData.append("cast", JSON.stringify(Array.from(cast_set)));
+    allData.append("director", JSON.stringify(Array.from(director_set)));
+    allData.append("genre", JSON.stringify(Array.from(genre_set)));
+    allData.append("movieAward", JSON.stringify(Array.from(movie_award_set)));
 
-
-
-
-
-
-
-
-    // Adding Functionality to cross_btn.
-    document.querySelectorAll(".awardInfoContainer .awardContainer").forEach(box => {
-        const awardID = box.querySelector(".id_name_date .awardID").innerText
-        const awardName = box.querySelector(".id_name_date .awardName").innerText
-        const recieveDate = box.querySelector(".id_name_date .awardRecieveDate").innerText
-
-        box.querySelector(".cross_btn").addEventListener("click", () => {
-            for (let item of movie_award_set) {
-                if (awardID === item.awardID && recieveDate == item.recieveDate) {
-                    movie_award_set.delete(item)
-                    box.querySelector(".id_name_date .awardName").hidden = true
-                    box.querySelector(".id_name_date .awardRecieveDate").hidden = true
-                    box.querySelector(".cross_btn").hidden = true
-                    box.style.height = "0px"
-                    box.style.width = "0px"
-                    box.style.padding = "0px"
-                    box.style.margin = "0px"
-                }
-            }
-        })
-    })
-
-})
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-//// Update Button Functionalities.
-document.querySelector(".updateBtn").addEventListener("click", async() => {
-    const movieID = document.querySelector(".container1 .basicInfo .movieID").innerText
-    const changed_movieTitle = document.querySelector(".basicInfoUpdateBox .moviesName input").value
-    const changed_releaseDate = document.querySelector(".basicInfoUpdateBox .releaseDate input").value
-    const changed_duration = document.querySelector(".basicInfoUpdateBox .duration input").value
-    const changed_language = document.querySelector(".basicInfoUpdateBox .language input").value
-    const changed_country = document.querySelector(".basicInfoUpdateBox .country input").value
-    const changed_description = document.querySelector(".basicInfoUpdateBox .description textarea").value
-    const changed_poster = document.querySelector(".basicInfoUpdateBox .poster input").files[0]
-    const changed_coverPhoto = document.querySelector(".basicInfoUpdateBox .coverPhoto input").files[0]
-
-    let movieData = {movieID,changed_movieTitle,changed_releaseDate,changed_duration,changed_language,changed_country,changed_description}
-
-    let allData = new FormData()
-    allData.append('movieData',JSON.stringify(movieData))
-    allData.append('poster',changed_poster)
-    allData.append('coverPhoto',changed_coverPhoto)
-    allData.append('cast',JSON.stringify(Array.from(cast_set)))
-    allData.append('director',JSON.stringify(Array.from(director_set)))
-    allData.append('genre',JSON.stringify(Array.from(genre_set)))
-    allData.append('movieAward',JSON.stringify(Array.from(movie_award_set)))
-
-
-    let response = await fetch("/admin/updateMovie", {
+    const response = await fetch("/admin/updateMovie", {
         method: "POST",
-        body: allData
-    })
-    let data = await response.json()
-    console.log(data)
-    window.location.href = data.redirectURL
-})
+        body: allData,
+    });
+    const data = await response.json();
+    window.location.href = data.redirectURL;
+});
 
-
-
-
-
-
-
-
-
-
-
-
-// Delete Movie button functionalities.
-document.querySelector(".container0 .deleteMovieButton").addEventListener("click", async() => {
-    const movieID = document.querySelector(".container1 .basicInfo .movieID").innerText
-    let response = await fetch("/admin/deleteMovie", {
+// --- DELETE MOVIE ---
+document.querySelector(".container0 .deleteMovieButton").addEventListener("click", async () => {
+    const movieID = document.querySelector(".container1 .basicInfo .movieID").innerText.trim();
+    const response = await fetch("/admin/deleteMovie", {
         method: "POST",
-        headers: {
-        "Content-Type": "application/json"
-    },
-        body: JSON.stringify({movieID})
-    })
-    let data = await response.json()
-    window.location.href = data.redirectURL
-})
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ movieID }),
+    });
+    const data = await response.json();
+    window.location.href = data.redirectURL;
+});

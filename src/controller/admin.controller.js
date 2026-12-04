@@ -1,582 +1,584 @@
-import { fileURLToPath } from 'url';
-import { dirname } from 'path';
-import path from 'path';
-import { ApiError } from "../utils/ApiError.js"
-import { uploader } from "../utils/cloudinary.js"
-import { ApiResponse } from '../utils/ApiResponse.js';
-import { SQLexecuter } from '../DB/database.js';
-import bcrypt from "bcrypt"
-import { json } from 'stream/consumers';
+import { uploader } from "../utils/cloudinary.js";
+import { qualify, SQLexecuter, withTransaction } from "../DB/database.js";
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = dirname(__filename);
+export function parsePositiveInt(val) {
+    const num = Number(val);
+    return Number.isInteger(num) && num > 0 ? num : null;
+}
 
+function escapeLike(str) {
+    return str.replace(/[\\%_]/g, "\\$&");
+}
 
-const getAllGenres = (async (req, res) => {
-    let sql = `SELECT * FROM MYMOVIES.GENRE`
-    const allGenre = await SQLexecuter(sql)
-    return allGenre;
-})
-
-const getAllMoviesAwards = (async (req, res) => {
-    let sql = `SELECT ID, (TITLE || ' for ' || AWARDDESCRIPTION) AS AWARD_NAME FROM MYMOVIES.AWARD
-            WHERE MYMOVIES.AWARD.AWARDRECIEVER = 'Movie'`
-    const movieAwards = await SQLexecuter(sql)
-    return movieAwards
-})
-
-const getAllDirectorAwards = (async (req, res) => {
-    let sql = `SELECT ID, (TITLE || ' for ' || AWARDDESCRIPTION) AS AWARD_NAME FROM MYMOVIES.AWARD
-            WHERE MYMOVIES.AWARD.AWARDRECIEVER = 'Director'`
-    const directorAwards = await SQLexecuter(sql)
-    return directorAwards
-})
-
-const getAllCastAwards = (async (req, res) => {
-    let sql = `SELECT ID, (TITLE || ' for ' || AWARDDESCRIPTION) AS AWARD_NAME FROM MYMOVIES.AWARD
-            WHERE MYMOVIES.AWARD.AWARDRECIEVER = 'Actor'`
-    const castAwards = await SQLexecuter(sql)
-    return castAwards
-})
-
-const getAllCelebsAwards = (async (req, res) => {
-    let sql = `SELECT ID, (TITLE || ' for ' || AWARDDESCRIPTION) AS AWARD_NAME FROM MYMOVIES.AWARD
-            WHERE MYMOVIES.AWARD.AWARDRECIEVER = 'Actor' OR
-            MYMOVIES.AWARD.AWARDRECIEVER = 'Director'`
-    const celebAwards = await SQLexecuter(sql)
-
-    return celebAwards
-})
-
-const getCelebAwardInfo = (async (req,res) => {
-    let celeb_id = req.query.ID
-    let sql = `SELECT (A.TITLE || ' for ' || A.AWARDDESCRIPTION) AS AWARD_NAME,A.ID,C.RECIEVEDATE,C.MOVIEID
-                FROM MYMOVIES.CELEB_AWARD C JOIN MYMOVIES.AWARD A ON C.AWARDID = A.ID
-                WHERE
-                C.CELEBID = ${celeb_id}`
-    const celebAwardInfo = await SQLexecuter(sql)
-    return celebAwardInfo
-})
-
-const getAllMovies = (async (req, res) => {
-    let sql = `SELECT * FROM MYMOVIES.MOVIE`
-    const allMovies = await SQLexecuter(sql)
-    return allMovies
-})
-
-
-const getAllCastInfo = (async (req, res) => {
-    const { input } = req.body
-    if (input == "") res.send({})
-    else {
-        let sql = `SELECT * FROM MYMOVIES.CELEB
-                WHERE MYMOVIES.CELEB.NAME LIKE '${input}%'`
-        let castInfo = await SQLexecuter(sql)
-        res.send(castInfo)
+function parseInputDate(raw) {
+    if (!raw || typeof raw !== "string") return null;
+    const trimmed = raw.trim();
+    if (!trimmed) return null;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return trimmed;
+    const mdy = trimmed.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+    if (mdy) {
+        const [, mm, dd, yyyy] = mdy;
+        return `${yyyy}-${mm.padStart(2, "0")}-${dd.padStart(2, "0")}`;
     }
-})
+    return null;
+}
 
-const getALLCastInfo = (async (req, res) => {
-    let sql = `SELECT * FROM MYMOVIES.CELEB`
-    const allCastInfo = await SQLexecuter(sql)
-    return allCastInfo
-})
+export async function getAllGenres() {
+    return SQLexecuter(`SELECT * FROM ${qualify("genre")} ORDER BY title ASC`);
+}
 
-const getCelebInfo = (async(req,res) => {
-    let celebID = req.query.ID
-    let sql = `SELECT * FROM MYMOVIES.CELEB
-                WHERE MYMOVIES.CELEB.ID = ${celebID}`
-    let celebInfo = await SQLexecuter(sql)
-    return celebInfo
-})
+export async function getAllMoviesAwards() {
+    return SQLexecuter(
+        `SELECT id, (title || ' for ' || awarddescription) AS award_name
+         FROM ${qualify("award")}
+         WHERE awardreciever = 'Movie'
+         ORDER BY title ASC`
+    );
+}
 
-const getMovieCastInfo = (async (req, res) => {
-    let movie_id = req.query.ID
-    let sql = `SELECT * 
-                FROM MYMOVIES.CELEB C JOIN MYMOVIES.MOVIE_CELEB M ON C.ID = M.CELEBID
-                WHERE M.MOVIEID = ${movie_id} AND
-                M.CELEBTYPE = 'Actor'`
-    const movieCastInfo = await SQLexecuter(sql)
-    return movieCastInfo
-})
+export async function getAllDirectorAwards() {
+    return SQLexecuter(
+        `SELECT id, (title || ' for ' || awarddescription) AS award_name
+         FROM ${qualify("award")}
+         WHERE awardreciever = 'Director'
+         ORDER BY title ASC`
+    );
+}
 
-const getMovieDirectorInfo = (async (req, res) => {
-    let movie_id = req.query.ID
-    let sql = `SELECT * 
-                FROM MYMOVIES.CELEB C JOIN MYMOVIES.MOVIE_CELEB M ON C.ID = M.CELEBID
-                WHERE M.MOVIEID = ${movie_id} AND
-                M.CELEBTYPE = 'Director'`
-    const movieDirectorInfo = await SQLexecuter(sql)
-    return movieDirectorInfo
-})
+export async function getAllCastAwards() {
+    return SQLexecuter(
+        `SELECT id, (title || ' for ' || awarddescription) AS award_name
+         FROM ${qualify("award")}
+         WHERE awardreciever = 'Actor'
+         ORDER BY title ASC`
+    );
+}
 
-const getMovieGenreInfo = (async (req, res) => {
-    let movie_id = req.query.ID
-    let sql = `SELECT *
-                FROM MYMOVIES.GENRE G JOIN MYMOVIES.MOVIE_GENRE M ON G.ID = M.GENREID
-                WHERE M.MOVIEID = ${movie_id}`
-    const movieGenreInfo = await SQLexecuter(sql)
-    return movieGenreInfo
-})
+export async function getAllCelebsAwards() {
+    return SQLexecuter(
+        `SELECT id, (title || ' for ' || awarddescription) AS award_name
+         FROM ${qualify("award")}
+         WHERE awardreciever IN ('Actor', 'Director')
+         ORDER BY title ASC`
+    );
+}
 
-const getMovieInfo = (async (req, res) => {
-    let movie_id = req.query.ID
-    let sql = `SELECT * FROM MYMOVIES.MOVIE WHERE
-                MYMOVIES.MOVIE.ID = ${movie_id}`
-    const movieInfo = await SQLexecuter(sql)
-    return movieInfo
-})
+export async function getCelebAwardInfo(celebId) {
+    return SQLexecuter(
+        `SELECT (a.title || ' for ' || a.awarddescription) AS award_name,
+                a.id, c.recievedate, c.movieid
+         FROM ${qualify("celeb_award")} c
+         JOIN ${qualify("award")} a ON c.awardid = a.id
+         WHERE c.celebid = $1
+         ORDER BY c.recievedate DESC`,
+        [celebId]
+    );
+}
 
-const getMovieAwardInfo = (async (req, res) => {
-    let movie_id = req.query.ID
-    let sql = `SELECT (A.TITLE || ' for ' || A.AWARDDESCRIPTION) AS AWARD_NAME,A.ID,M.RECIEVEDATE
-                FROM MYMOVIES.MOVIE_AWARD M JOIN MYMOVIES.AWARD A ON M.AWARDID = A.ID
-                WHERE
-                M.MOVIEID = ${movie_id}`
-    const movieAwardInfo = await SQLexecuter(sql)
-    return movieAwardInfo
-})
+export async function getAllMovies() {
+    return SQLexecuter(`SELECT * FROM ${qualify("movie")} ORDER BY id DESC`);
+}
 
-
-
-
-
-
-
-
-const addCelebs = (async (req, res) => {
-    let { name, gender, bio, country } = req.body;
-
-    // validating the inputs
-    if (name === "" || name.length > 30) {
-        req.session.error = "Name should be 0 to 30 characters long"
-        // throw new ApiError(400,req.session.error)
-        // console.log(req.session.error)
-        return res.redirect('/admin/addCelebsPage')
+export async function getAllCastInfo(req, res) {
+    const input = (req.body.input || "").trim();
+    if (!input) {
+        return res.json({ rows: [] });
     }
-    if (gender === "") {
-        req.session.error = "Gender is required"
-        // throw new ApiError(400,req.session.error)
-        // console.log(req.session.error)
-        return res.redirect('/admin/addCelebsPage')
+    const castInfo = await SQLexecuter(
+        `SELECT * FROM ${qualify("celeb")}
+         WHERE name ILIKE $1 ESCAPE '\\'
+         ORDER BY name ASC
+         LIMIT 25`,
+        [`${escapeLike(input)}%`]
+    );
+    return res.json(castInfo);
+}
+
+export async function getALLCastInfo() {
+    return SQLexecuter(`SELECT * FROM ${qualify("celeb")} ORDER BY name ASC`);
+}
+
+export async function getCelebInfo(celebId) {
+    return SQLexecuter(`SELECT * FROM ${qualify("celeb")} WHERE id = $1`, [celebId]);
+}
+
+export async function getMovieCastInfo(movieId) {
+    return SQLexecuter(
+        `SELECT *
+         FROM ${qualify("celeb")} c
+         JOIN ${qualify("movie_celeb")} m ON c.id = m.celebid
+         WHERE m.movieid = $1 AND m.celebtype = 'Actor'`,
+        [movieId]
+    );
+}
+
+export async function getMovieDirectorInfo(movieId) {
+    return SQLexecuter(
+        `SELECT *
+         FROM ${qualify("celeb")} c
+         JOIN ${qualify("movie_celeb")} m ON c.id = m.celebid
+         WHERE m.movieid = $1 AND m.celebtype = 'Director'`,
+        [movieId]
+    );
+}
+
+export async function getMovieGenreInfo(movieId) {
+    return SQLexecuter(
+        `SELECT *
+         FROM ${qualify("genre")} g
+         JOIN ${qualify("movie_genre")} m ON g.id = m.genreid
+         WHERE m.movieid = $1`,
+        [movieId]
+    );
+}
+
+export async function getMovieInfo(movieId) {
+    return SQLexecuter(`SELECT * FROM ${qualify("movie")} WHERE id = $1`, [movieId]);
+}
+
+export async function getMovieAwardInfo(movieId) {
+    return SQLexecuter(
+        `SELECT (a.title || ' for ' || a.awarddescription) AS award_name,
+                a.id, m.recievedate
+         FROM ${qualify("movie_award")} m
+         JOIN ${qualify("award")} a ON m.awardid = a.id
+         WHERE m.movieid = $1
+         ORDER BY m.recievedate DESC`,
+        [movieId]
+    );
+}
+
+export async function addCelebs(req, res) {
+    const name = (req.body.name || "").trim();
+    const gender = (req.body.gender || "").trim();
+    const bio = (req.body.bio || "").trim();
+    const country = (req.body.country || "").trim();
+
+    if (!name || name.length > 100) {
+        req.session.error = "Name must be between 1 and 100 characters";
+        return res.redirect("/admin/addCelebsPage");
     }
-    // if (bio === "" || bio.length > 100) {
-    //     req.session.error = "Bio should be 0 to 100 characters long"
-    //     // throw new ApiError(400,req.session.error)
-    //     console.log(req.session.error)
-    //     return res.redirect('/admin/addCelebsPage')
-    // }
-    bio = bio.replace(/'/g, "''")
-    if (country === "") {
-        req.session.error = "Country is required"
-        // throw new ApiError(400,req.session.error)
-        // console.log(req.session.error)
-        return res.redirect('/admin/addCelebsPage')
+    if (!["Male", "Female", "Other"].includes(gender)) {
+        req.session.error = "Gender must be Male, Female, or Other";
+        return res.redirect("/admin/addCelebsPage");
+    }
+    if (!country) {
+        req.session.error = "Country is required";
+        return res.redirect("/admin/addCelebsPage");
     }
 
-    //access and use files using multer
-    const avatarLocalPath = req.files?.avatar ? req.files.avatar[0]?.path : null
-
-
-    //validation again for required files.
+    const avatarLocalPath = req.files?.avatar?.[0]?.path || null;
     if (!avatarLocalPath) {
-        req.session.error = "Avatar is required."
-        // throw new ApiError(400,req.session.error)
-        // console.log(req.session.error)
-        return res.redirect('/admin/addCelebsPage')
+        req.session.error = "Avatar is required.";
+        return res.redirect("/admin/addCelebsPage");
     }
 
-
-    //upload files in cloudinary
-    const storedAvatar = await uploader(avatarLocalPath)
-
-    //Do database entry for the above informations
-    let addCelebs_sql = `INSERT INTO MYMOVIES.CELEB VALUES(MYMOVIES.CELEB_ID_SEQ.NEXTVAL,'${name}','${storedAvatar.url}','${bio}','${country}','${gender}')`
-    const celeb = await SQLexecuter(addCelebs_sql)
-
-    //Check for movies creation
-    const check_celeb_sql = `SELECT NAME,AVATAR,BIO,COUNTRY,GENDER FROM MYMOVIES.CELEB
-                        WHERE MYMOVIES.CELEB.NAME = '${name}'`
-    const check_celeb = await SQLexecuter(check_celeb_sql)
-    if (check_celeb.rows.length == 0) {
-        req.session.error = "Something went wrong while adding the celebrity"
-        // throw new ApiError(400,req.session.error)
-        // console.log(req.session.error)
-        return res.redirect('/admin/addCelebsPage')
+    const storedAvatar = await uploader(avatarLocalPath);
+    if (!storedAvatar?.url) {
+        req.session.error = "Failed to upload avatar image.";
+        return res.redirect("/admin/addCelebsPage");
     }
 
-    //Redirect to appropriate page
-    req.session.success_msg = "Previous Celebrity was added successfully"
-    // return res.
-    // status(200).
-    // json( new ApiResponse(200,check_celeb,"successfully created"))
-    // console.log(req.session.success_msg)
-    res.redirect('/admin/addCelebsPage')
+    const inserted = await SQLexecuter(
+        `INSERT INTO ${qualify("celeb")} (name, avatar, bio, country, gender)
+         VALUES ($1, $2, $3, $4, $5)
+         RETURNING id`,
+        [name, storedAvatar.url, bio || null, country, gender]
+    );
 
-})
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-const addMovies = (async (req, res) => {
-    let { movieData, cast, genre, director } = req.body
-    const posterLocalPath = req.files?.poster ? req.files.poster[0]?.path : null
-    const coverPhotoLocalPath = req.files?.coverPhoto ? req.files.coverPhoto[0]?.path : null
-    movieData = JSON.parse(movieData)
-    cast = JSON.parse(cast)
-    genre = JSON.parse(genre)
-    director = JSON.parse(director)
-    console.log(cast)
-    console.log(genre)
-    console.log(director)
-
-    //moviesName, releaseDate, duration, poster, coverPhoto, language, country, description 
-    //validating the inputs
-    if (movieData.moviesName === "") {
-        req.session.error = "Must add Movie Title"
-        return res.json({ redirectURL: "/admin/addMoviesPage" })
+    if (inserted.rows.length === 0) {
+        req.session.error = "Something went wrong while adding the celebrity";
+        return res.redirect("/admin/addCelebsPage");
     }
-    if (movieData.releaseDate === "") {
-        req.session.error = "Must add Release Date "
-        return res.json({ redirectURL: "/admin/addMoviesPage" })
-    }
-    if (movieData.duration === "") {
-        req.session.error = "Must add Duration"
-        return res.json({ redirectURL: "/admin/addMoviesPage" })
-    }
-    if (movieData.language === "") {
-        req.session.error = "Must add Language"
-        return res.json({ redirectURL: "/admin/addMoviesPage" })
-    }
-    if (movieData.country === "") {
-        req.session.error = "Must add Country"
-        return res.json({ redirectURL: "/admin/addMoviesPage" })
-    }
-    if (movieData.description === "") {
-        req.session.error = "Must add Description"
-        return res.json({ redirectURL: "/admin/addMoviesPage" })
-    }
-    movieData.description = (movieData.description).replace(/'/g, "''")
-    console.log(movieData.description)
 
+    req.session.success_msg = "Previous Celebrity was added successfully";
+    return res.redirect("/admin/addCelebsPage");
+}
 
-    //validation again for required files.
+export async function addMovies(req, res) {
+    let movieData = {};
+    let cast = [];
+    let genre = [];
+    let director = [];
+
+    try {
+        movieData = JSON.parse(req.body.movieData || "{}");
+        cast = JSON.parse(req.body.cast || "[]");
+        genre = JSON.parse(req.body.genre || "[]");
+        director = JSON.parse(req.body.director || "[]");
+    } catch {
+        return res.status(400).json({ error: "Invalid JSON payload" });
+    }
+
+    const title = (movieData.moviesName || "").trim();
+    const releaseDate = parseInputDate(movieData.releaseDate);
+    const duration = Number(movieData.duration);
+    const language = (movieData.language || "").trim();
+    const country = (movieData.country || "").trim();
+    const description = (movieData.description || "").trim();
+
+    if (!title) {
+        req.session.error = "Must add Movie Title";
+        return res.json({ redirectURL: "/admin/addMoviesPage" });
+    }
+    if (!releaseDate) {
+        req.session.error = "Must add valid Release Date";
+        return res.json({ redirectURL: "/admin/addMoviesPage" });
+    }
+    if (!Number.isInteger(duration) || duration <= 0) {
+        req.session.error = "Must add valid Duration";
+        return res.json({ redirectURL: "/admin/addMoviesPage" });
+    }
+    if (!language) {
+        req.session.error = "Must add Language";
+        return res.json({ redirectURL: "/admin/addMoviesPage" });
+    }
+    if (!country) {
+        req.session.error = "Must add Country";
+        return res.json({ redirectURL: "/admin/addMoviesPage" });
+    }
+    if (!description) {
+        req.session.error = "Must add Description";
+        return res.json({ redirectURL: "/admin/addMoviesPage" });
+    }
+
+    const posterLocalPath = req.files?.poster?.[0]?.path || null;
+    const coverPhotoLocalPath = req.files?.coverPhoto?.[0]?.path || null;
+
     if (!posterLocalPath) {
-        req.session.error = "Poster is required."
-        return res.json({ redirectURL: "/admin/addMoviesPage" })
+        req.session.error = "Poster is required.";
+        return res.json({ redirectURL: "/admin/addMoviesPage" });
     }
     if (!coverPhotoLocalPath) {
-        req.session.error = "Cover Photo is required."
-        return res.json({ redirectURL: "/admin/addMoviesPage" })
-    }
-    if (posterLocalPath === coverPhotoLocalPath) {
-        req.session.error = "Poster and CoverPhoto can not have same name"
-        return res.json({ redirectURL: "/admin/addMoviesPage" })
+        req.session.error = "Cover Photo is required.";
+        return res.json({ redirectURL: "/admin/addMoviesPage" });
     }
 
+    const [storedPoster, storedCoverPhoto] = await Promise.all([
+        uploader(posterLocalPath),
+        uploader(coverPhotoLocalPath),
+    ]);
 
-
-    //upload files in cloudinary
-    const storedPoster = await uploader(posterLocalPath)
-    const storedCoverPhoto = await uploader(coverPhotoLocalPath)
-
-    // database code for movie database.
-    let get_movieId = `SELECT MYMOVIES.MOVIE_ID_SEQ.NEXTVAL FROM DUAL`
-    let movieID = await SQLexecuter(get_movieId)
-    movieID = movieID.rows[0].NEXTVAL
-    let movie_sql = `INSERT INTO MYMOVIES.MOVIE VALUES (${movieID},'${movieData.moviesName}','${movieData.duration}','${storedCoverPhoto.url}','${storedPoster.url}','${movieData.description}',TO_DATE('${movieData.releaseDate}','MM/DD/YYYY'),'${movieData.country}','${movieData.language}',DEFAULT)`
-    const movie = await SQLexecuter(movie_sql)
-
-    let check_movie = `SELECT * FROM MYMOVIES.MOVIE
-                        WHERE MYMOVIES.MOVIE.ID = ${movieID} AND
-                        MYMOVIES.MOVIE.TITLE = '${movieData.moviesName}'`
-    const exist_movie = await SQLexecuter(check_movie)
-
-    if (exist_movie.rows.length == 0) {
-        req.session.error = "The movie could not be added"
-        return res.json({ redirectURL: "/admin/addMoviesPage" })
+    if (!storedPoster?.url || !storedCoverPhoto?.url) {
+        req.session.error = "Failed to upload movie images.";
+        return res.json({ redirectURL: "/admin/addMoviesPage" });
     }
 
-    // database code for movie genre.
-    for (let index = 0; index < genre.length; index++) {
-        let genre_sql = `INSERT INTO MYMOVIES.MOVIE_GENRE VALUES(${movieID},${genre[index]})`
-        const added_genre = await SQLexecuter(genre_sql)
-    }
+    await withTransaction(async (txExec) => {
+        await txExec(
+            `INSERT INTO ${qualify("language")} (title) VALUES ($1) ON CONFLICT (title) DO NOTHING`,
+            [language]
+        );
 
+        const movieResult = await txExec(
+            `INSERT INTO ${qualify("movie")}
+                (title, duration, coverphoto, poster, description, releasedate, country, language)
+             VALUES ($1, $2, $3, $4, $5, $6::date, $7, $8)
+             RETURNING id`,
+            [
+                title,
+                duration,
+                storedCoverPhoto.url,
+                storedPoster.url,
+                description,
+                releaseDate,
+                country,
+                language,
+            ]
+        );
 
-    // database code for cast.
-    for (let index = 0; index < cast.length; index++) {
-        let cast_sql = `INSERT INTO MYMOVIES.MOVIE_CELEB VALUES (${movieID},${cast[index].celebID},'Actor','${cast[index].role}')`
-        let added_cast = await SQLexecuter(cast_sql)
-    }
+        const movieId = movieResult.rows[0].ID;
 
-    // database code for director
-
-    for (let index = 0; index < director.length; index++) {
-        let director_sql = `INSERT INTO MYMOVIES.MOVIE_CELEB VALUES (${movieID},${director[index].celebID},'Director','None')`
-        let added_director = await SQLexecuter(director_sql)
-    }
-
-
-
-
-
-    return res.json({ redirectURL: "/admin" })
-})
-
-
-
-
-const updateMovie = (async (req, res) => {
-    let { movieData, cast, director, genre, movieAward } = req.body
-    let posterLocalPath = req.files?.poster ? req.files.poster[0]?.path : null
-    let coverPhotoLocalPath = req.files?.coverPhoto ? req.files.coverPhoto[0]?.path : null
-    console.log(400)
-
-    movieData = JSON.parse(movieData)
-    cast = JSON.parse(cast)
-    genre = JSON.parse(genre)
-    director = JSON.parse(director)
-    movieAward = JSON.parse(movieAward)
-
-    // Updating basic movie info
-    if (movieData.changed_movieTitle) {
-        let sql = `UPDATE MYMOVIES.MOVIE
-                    SET MYMOVIES.MOVIE.TITLE = '${movieData.changed_movieTitle}'
-                    WHERE MYMOVIES.MOVIE.ID = ${movieData.movieID}`
-        let changedTitle = await SQLexecuter(sql)
-    }
-    if (movieData.changed_releaseDate) {
-        let sql = `UPDATE MYMOVIES.MOVIE
-                    SET MYMOVIES.MOVIE.RELEASEDATE = TO_DATE('${movieData.changed_releaseDate}','MM/DD/YYYY')
-                    WHERE MYMOVIES.MOVIE.ID = ${movieData.movieID}`
-        let changedReleaseDate = SQLexecuter(sql)
-    }
-    if (movieData.changed_duration) {
-        let sql = `UPDATE MYMOVIES.MOVIE
-                    SET MYMOVIES.MOVIE.DURATION = ${movieData.changed_duration}
-                    WHERE MYMOVIES.MOVIE.ID = ${movieData.movieID}`
-        let changedDuration = SQLexecuter(sql)
-    }
-    if (movieData.changed_language) {
-        let sql = `UPDATE MYMOVIES.MOVIE
-                    SET MYMOVIES.MOVIE.LANGUAGE = '${movieData.changed_language}'
-                    WHERE MYMOVIES.MOVIE.ID = ${movieData.movieID}`
-        let changedLanguage = SQLexecuter(sql)
-    }
-    if (movieData.changed_country) {
-        let sql = `UPDATE MYMOVIES.MOVIE
-                    SET MYMOVIES.MOVIE.COUNTRY = '${movieData.changed_country}'
-                    WHERE MYMOVIES.MOVIE.ID = ${movieData.movieID}`
-        let changedCountry = SQLexecuter(sql)
-    }
-    if (movieData.changed_description) {
-        movieData.changed_description = movieData.changed_description.replace(/'/g, "''")
-        let sql = `UPDATE MYMOVIES.MOVIE
-                    SET MYMOVIES.MOVIE.DESCRIPTION = '${movieData.changed_description}'
-                    WHERE MYMOVIES.MOVIE.ID = ${movieData.movieID}`
-        let changedDescription = SQLexecuter(sql)
-    }
-    if (posterLocalPath) {
-        let storedPoster = await uploader(posterLocalPath)
-        let sql = `UPDATE MYMOVIES.MOVIE
-                SET MYMOVIES.MOVIE.POSTER = '${storedPoster.url}'
-                WHERE MYMOVIES.MOVIE.ID = ${movieData.movieID}`
-        let changedPoster = SQLexecuter(sql)
-    }
-    if (coverPhotoLocalPath) {
-        let storedCoverPhoto = await uploader(coverPhotoLocalPath)
-        let sql = `UPDATE MYMOVIES.MOVIE
-                SET MYMOVIES.MOVIE.COVERPHOTO = '${storedCoverPhoto.url}'
-                WHERE MYMOVIES.MOVIE.ID = ${movieData.movieID}`
-        let changedCoverPhoto = SQLexecuter(sql)
-    }
-
-
-
-    // Updating the casts of the movie.
-    if (cast) {
-        // At first delete the existing casts.
-        let deleteCast_sql = `DELETE FROM MYMOVIES.MOVIE_CELEB
-                            WHERE MYMOVIES.MOVIE_CELEB.MOVIEID = ${movieData.movieID} AND
-                            MYMOVIES.MOVIE_CELEB.CELEBTYPE = 'Actor'`
-        let deletedCast = await SQLexecuter(deleteCast_sql)
-
-        for (let index = 0; index < cast.length; index++) {
-            let cast_sql = `INSERT INTO MYMOVIES.MOVIE_CELEB VALUES (${movieData.movieID},${cast[index].celebID},'Actor','${cast[index].role}')`
-            let added_cast = await SQLexecuter(cast_sql)
+        for (const genreIdRaw of genre) {
+            const genreId = parsePositiveInt(genreIdRaw);
+            if (!genreId) continue;
+            await txExec(
+                `INSERT INTO ${qualify("movie_genre")} (movieid, genreid)
+                 VALUES ($1, $2)
+                 ON CONFLICT DO NOTHING`,
+                [movieId, genreId]
+            );
         }
-    }
 
-    // Updating the directors of the movie.
-    if (director) {
-        // At first delete the existing directors.
-        let deleteDirector_sql = `DELETE FROM MYMOVIES.MOVIE_CELEB
-                            WHERE MYMOVIES.MOVIE_CELEB.MOVIEID = ${movieData.movieID} AND
-                            MYMOVIES.MOVIE_CELEB.CELEBTYPE = 'Director'`
-        let deletedCast = await SQLexecuter(deleteDirector_sql)
-
-        for (let index = 0; index < director.length; index++) {
-            let director_sql = `INSERT INTO MYMOVIES.MOVIE_CELEB VALUES (${movieData.movieID},${director[index].celebID},'Director','None')`
-            let added_director = await SQLexecuter(director_sql)
+        for (const item of cast) {
+            const celebId = parsePositiveInt(item?.celebID);
+            const role = (item?.role || "").trim();
+            if (!celebId || !role) continue;
+            await txExec(
+                `INSERT INTO ${qualify("movie_celeb")} (movieid, celebid, celebtype, role)
+                 VALUES ($1, $2, 'Actor', $3)
+                 ON CONFLICT DO NOTHING`,
+                [movieId, celebId, role]
+            );
         }
-    }
 
-
-    // Updating the genre.
-    if (genre) {
-        let deleteGenre_sql = `DELETE FROM MYMOVIES.MOVIE_GENRE
-                            WHERE MYMOVIES.MOVIE_GENRE.MOVIEID = ${movieData.movieID}`
-        let deletedGenre = await SQLexecuter(deleteGenre_sql)
-
-        for (let index = 0; index < genre.length; index++) {
-        let genre_sql = `INSERT INTO MYMOVIES.MOVIE_GENRE VALUES(${movieData.movieID},${genre[index].genreID})`
-        const added_genre = await SQLexecuter(genre_sql)
-    }
-    }
-
-    //updating the awards
-    if (movieAward) {
-        let deleteMovieAward_sql = `DELETE FROM MYMOVIES.MOVIE_AWARD
-                                    WHERE MYMOVIES.MOVIE_AWARD.MOVIEID = ${movieData.movieID}`
-        let deletedMovieAward = await SQLexecuter(deleteMovieAward_sql)
-
-        for (let index = 0; index < movieAward.length; index++) {
-            let movieAward_sql = `INSERT INTO MYMOVIES.MOVIE_AWARD VALUES (${movieData.movieID},${movieAward[index].awardID},${movieAward[index].recieveDate})`
-            const added_movie_award = SQLexecuter(movieAward_sql)
+        for (const item of director) {
+            const celebId = parsePositiveInt(item?.celebID);
+            if (!celebId) continue;
+            await txExec(
+                `INSERT INTO ${qualify("movie_celeb")} (movieid, celebid, celebtype, role)
+                 VALUES ($1, $2, 'Director', 'None')
+                 ON CONFLICT DO NOTHING`,
+                [movieId, celebId]
+            );
         }
+    });
+
+    return res.json({ redirectURL: "/admin" });
+}
+
+export async function updateMovie(req, res) {
+    let movieData = {};
+    let cast = null;
+    let director = null;
+    let genre = null;
+    let movieAward = null;
+
+    try {
+        movieData = JSON.parse(req.body.movieData || "{}");
+        cast = req.body.cast ? JSON.parse(req.body.cast) : null;
+        genre = req.body.genre ? JSON.parse(req.body.genre) : null;
+        director = req.body.director ? JSON.parse(req.body.director) : null;
+        movieAward = req.body.movieAward ? JSON.parse(req.body.movieAward) : null;
+    } catch {
+        return res.status(400).json({ error: "Invalid JSON payload" });
     }
 
-    return res.json({ redirectURL: `/admin/updateMoviesPage?ID=${movieData.movieID.trim()}` })
-})
-
-
-
-
-const deleteMovie = (async (req,res) =>{
-    let {movieID} = req.body
-    
-    let deleteMovie_sql = `DELETE FROM MYMOVIES.MOVIE
-                            WHERE MYMOVIES.MOVIE.ID = ${movieID}`
-    let deletedMovie = await SQLexecuter(deleteMovie_sql)
-
-    return res.json({ redirectURL: `/admin/updateMoviesHomePage` })
-})
-
-
-
-const updateCeleb = (async(req,res) => {
-    let {celebData,celebAward} = req.body
-    let avatarLocalPath = req.files?.avatar ? req.files.avatar[0]?.path : null
-
-    celebData = JSON.parse(celebData)
-    celebAward = JSON.parse(celebAward)
-    
-    // console.log(celebData)
-    // console.log(celebAward)
-    // console.log(avatarLocalPath)
-    // console.log(344)
-
-    // updating basic celeb info
-    if (celebData.changed_name) {
-        let sql = `UPDATE MYMOVIES.CELEB
-                    SET MYMOVIES.CELEB.NAME = '${celebData.changed_name}'
-                    WHERE MYMOVIES.CELEB.ID = ${celebData.celebID}`
-        let changedName = await SQLexecuter(sql)
-    }
-    if (celebData.changed_bio) {
-        celebData.changed_bio = celebData.changed_bio.replace(/'/g, "''")
-        let sql = `UPDATE MYMOVIES.CELEB
-                    SET MYMOVIES.CELEB.BIO = '${celebData.changed_bio}'
-                    WHERE MYMOVIES.CELEB.ID = ${celebData.celebID}`
-        let changedBio = await SQLexecuter(sql)
-    }
-    if (celebData.changed_country) {
-        let sql = `UPDATE MYMOVIES.CELEB
-                    SET MYMOVIES.CELEB.COUNTRY = '${celebData.changed_country}'
-                    WHERE MYMOVIES.CELEB.ID = ${celebData.celebID}`
-        let changedCountry = await SQLexecuter(sql)
-    }
-    if (celebData.changed_gender) {
-        let sql = `UPDATE MYMOVIES.CELEB
-                    SET MYMOVIES.CELEB.GENDER = '${celebData.changed_gender}'
-                    WHERE MYMOVIES.CELEB.ID = ${celebData.celebID}`
-        let changedGender = await SQLexecuter(sql)
-    }
-    if (avatarLocalPath) {
-        let storedAvatar = await uploader(avatarLocalPath)
-        let sql = `UPDATE MYMOVIES.CELEB
-                SET MYMOVIES.CELEB.AVATAR = '${storedAvatar.url}'
-                WHERE MYMOVIES.CELEB.ID = ${celebData.celebID}`
-        let changedAvatar = SQLexecuter(sql)
+    const movieId = parsePositiveInt(movieData.movieID);
+    if (!movieId) {
+        return res.status(400).json({ error: "Invalid movieID" });
     }
 
-    // Updating the awards
-    if (celebAward) {
-        let deleteCelebAward_sql = `DELETE FROM MYMOVIES.CELEB_AWARD
-                                    WHERE MYMOVIES.CELEB_AWARD.CELEBID = ${celebData.celebID}`
-        let deletedCelebAward = await SQLexecuter(deleteCelebAward_sql)
+    const posterLocalPath = req.files?.poster?.[0]?.path || null;
+    const coverPhotoLocalPath = req.files?.coverPhoto?.[0]?.path || null;
 
-        for (let index = 0; index < celebAward.length; index++) {
-            let celebAward_sql = `INSERT INTO MYMOVIES.CELEB_AWARD VALUES (${celebAward[index].movieID},${celebData.celebID},${celebAward[index].awardID},${celebAward[index].recieveDate})`
-            const added_celeb_award = SQLexecuter(celebAward_sql)
+    const [storedPoster, storedCoverPhoto] = await Promise.all([
+        posterLocalPath ? uploader(posterLocalPath) : Promise.resolve(null),
+        coverPhotoLocalPath ? uploader(coverPhotoLocalPath) : Promise.resolve(null),
+    ]);
+
+    await withTransaction(async (txExec) => {
+        if (movieData.changed_movieTitle?.trim()) {
+            await txExec(
+                `UPDATE ${qualify("movie")} SET title = $1 WHERE id = $2`,
+                [movieData.changed_movieTitle.trim(), movieId]
+            );
         }
+        const parsedDate = parseInputDate(movieData.changed_releaseDate);
+        if (parsedDate) {
+            await txExec(
+                `UPDATE ${qualify("movie")} SET releasedate = $1::date WHERE id = $2`,
+                [parsedDate, movieId]
+            );
+        }
+        if (movieData.changed_duration !== undefined && movieData.changed_duration !== "") {
+            const dur = Number(movieData.changed_duration);
+            if (Number.isInteger(dur) && dur > 0) {
+                await txExec(
+                    `UPDATE ${qualify("movie")} SET duration = $1 WHERE id = $2`,
+                    [dur, movieId]
+                );
+            }
+        }
+        if (movieData.changed_language?.trim()) {
+            const lang = movieData.changed_language.trim();
+            await txExec(
+                `INSERT INTO ${qualify("language")} (title) VALUES ($1) ON CONFLICT (title) DO NOTHING`,
+                [lang]
+            );
+            await txExec(
+                `UPDATE ${qualify("movie")} SET language = $1 WHERE id = $2`,
+                [lang, movieId]
+            );
+        }
+        if (movieData.changed_country?.trim()) {
+            await txExec(
+                `UPDATE ${qualify("movie")} SET country = $1 WHERE id = $2`,
+                [movieData.changed_country.trim(), movieId]
+            );
+        }
+        if (movieData.changed_description?.trim()) {
+            await txExec(
+                `UPDATE ${qualify("movie")} SET description = $1 WHERE id = $2`,
+                [movieData.changed_description.trim(), movieId]
+            );
+        }
+        if (storedPoster?.url) {
+            await txExec(
+                `UPDATE ${qualify("movie")} SET poster = $1 WHERE id = $2`,
+                [storedPoster.url, movieId]
+            );
+        }
+        if (storedCoverPhoto?.url) {
+            await txExec(
+                `UPDATE ${qualify("movie")} SET coverphoto = $1 WHERE id = $2`,
+                [storedCoverPhoto.url, movieId]
+            );
+        }
+
+        if (Array.isArray(cast)) {
+            await txExec(
+                `DELETE FROM ${qualify("movie_celeb")} WHERE movieid = $1 AND celebtype = 'Actor'`,
+                [movieId]
+            );
+            for (const item of cast) {
+                const celebId = parsePositiveInt(item?.celebID);
+                const role = (item?.role || "").trim();
+                if (!celebId || !role) continue;
+                await txExec(
+                    `INSERT INTO ${qualify("movie_celeb")} (movieid, celebid, celebtype, role)
+                     VALUES ($1, $2, 'Actor', $3)
+                     ON CONFLICT DO NOTHING`,
+                    [movieId, celebId, role]
+                );
+            }
+        }
+
+        if (Array.isArray(director)) {
+            await txExec(
+                `DELETE FROM ${qualify("movie_celeb")} WHERE movieid = $1 AND celebtype = 'Director'`,
+                [movieId]
+            );
+            for (const item of director) {
+                const celebId = parsePositiveInt(item?.celebID);
+                if (!celebId) continue;
+                await txExec(
+                    `INSERT INTO ${qualify("movie_celeb")} (movieid, celebid, celebtype, role)
+                     VALUES ($1, $2, 'Director', 'None')
+                     ON CONFLICT DO NOTHING`,
+                    [movieId, celebId]
+                );
+            }
+        }
+
+        if (Array.isArray(genre)) {
+            await txExec(`DELETE FROM ${qualify("movie_genre")} WHERE movieid = $1`, [movieId]);
+            for (const item of genre) {
+                const genreId = parsePositiveInt(item?.genreID);
+                if (!genreId) continue;
+                await txExec(
+                    `INSERT INTO ${qualify("movie_genre")} (movieid, genreid)
+                     VALUES ($1, $2)
+                     ON CONFLICT DO NOTHING`,
+                    [movieId, genreId]
+                );
+            }
+        }
+
+        if (Array.isArray(movieAward)) {
+            await txExec(`DELETE FROM ${qualify("movie_award")} WHERE movieid = $1`, [movieId]);
+            for (const item of movieAward) {
+                const awardId = parsePositiveInt(item?.awardID);
+                const recieveDate = Number(item?.recieveDate);
+                if (!awardId || !Number.isInteger(recieveDate)) continue;
+                await txExec(
+                    `INSERT INTO ${qualify("movie_award")} (movieid, awardid, recievedate)
+                     VALUES ($1, $2, $3)
+                     ON CONFLICT DO NOTHING`,
+                    [movieId, awardId, recieveDate]
+                );
+            }
+        }
+    });
+
+    return res.json({ redirectURL: `/admin/updateMoviesPage?ID=${movieId}` });
+}
+
+export async function deleteMovie(req, res) {
+    const movieId = parsePositiveInt(req.body.movieID);
+    if (!movieId) {
+        return res.status(400).json({ error: "Invalid movieID" });
     }
 
+    await withTransaction(async (txExec) => {
+        await txExec(`DELETE FROM ${qualify("movie")} WHERE id = $1`, [movieId]);
+    });
 
-    return res.json({ redirectURL: `/admin/updateCelebsPage?ID=${celebData.celebID.trim()}` })
-})
+    return res.json({ redirectURL: "/admin/updateMoviesHomePage" });
+}
 
+export async function updateCeleb(req, res) {
+    let celebData = {};
+    let celebAward = null;
 
+    try {
+        celebData = JSON.parse(req.body.celebData || "{}");
+        celebAward = req.body.celebAward ? JSON.parse(req.body.celebAward) : null;
+    } catch {
+        return res.status(400).json({ error: "Invalid JSON payload" });
+    }
 
+    const celebId = parsePositiveInt(celebData.celebID);
+    if (!celebId) {
+        return res.status(400).json({ error: "Invalid celebID" });
+    }
 
-const deleteCeleb = (async (req,res) => {
-    let {celebID} = req.body
-    
-    // Deleting celeb from Movie_Celeb.
-    let delete_movieCeleb_sql = `DELETE FROM MYMOVIES.MOVIE_CELEB
-                                WHERE MYMOVIES.MOVIE_CELEB.CELEBID = ${celebID}`
-    let deletedMovieCeleb = await SQLexecuter(delete_movieCeleb_sql)
+    const avatarLocalPath = req.files?.avatar?.[0]?.path || null;
+    const storedAvatar = avatarLocalPath ? await uploader(avatarLocalPath) : null;
 
-    // Deleting celeb from Celeb_Award.
-    let delete_celebAward_sql = `DELETE FROM MYMOVIES.CELEB_AWARD
-                                WHERE MYMOVIES.CELEB_AWARD.CELEBID = ${celebID}`
-    let deleted_celebAward = await SQLexecuter(delete_celebAward_sql)
+    await withTransaction(async (txExec) => {
+        if (celebData.changed_name?.trim()) {
+            await txExec(
+                `UPDATE ${qualify("celeb")} SET name = $1 WHERE id = $2`,
+                [celebData.changed_name.trim(), celebId]
+            );
+        }
+        if (celebData.changed_bio?.trim()) {
+            await txExec(
+                `UPDATE ${qualify("celeb")} SET bio = $1 WHERE id = $2`,
+                [celebData.changed_bio.trim(), celebId]
+            );
+        }
+        if (celebData.changed_country?.trim()) {
+            await txExec(
+                `UPDATE ${qualify("celeb")} SET country = $1 WHERE id = $2`,
+                [celebData.changed_country.trim(), celebId]
+            );
+        }
+        if (["Male", "Female", "Other"].includes(celebData.changed_gender?.trim())) {
+            await txExec(
+                `UPDATE ${qualify("celeb")} SET gender = $1 WHERE id = $2`,
+                [celebData.changed_gender.trim(), celebId]
+            );
+        }
+        if (storedAvatar?.url) {
+            await txExec(
+                `UPDATE ${qualify("celeb")} SET avatar = $1 WHERE id = $2`,
+                [storedAvatar.url, celebId]
+            );
+        }
 
+        if (Array.isArray(celebAward)) {
+            await txExec(`DELETE FROM ${qualify("celeb_award")} WHERE celebid = $1`, [celebId]);
+            for (const item of celebAward) {
+                const movieId = parsePositiveInt(item?.movieID);
+                const awardId = parsePositiveInt(item?.awardID);
+                const recieveDate = Number(item?.recieveDate);
+                if (!movieId || !awardId || !Number.isInteger(recieveDate)) continue;
+                await txExec(
+                    `INSERT INTO ${qualify("celeb_award")} (movieid, celebid, awardid, recievedate)
+                     VALUES ($1, $2, $3, $4)
+                     ON CONFLICT DO NOTHING`,
+                    [movieId, celebId, awardId, recieveDate]
+                );
+            }
+        }
+    });
 
+    return res.json({ redirectURL: `/admin/updateCelebsPage?ID=${celebId}` });
+}
 
-    // deleting from CELEB.
-    let deleteCeleb_sql = `DELETE FROM MYMOVIES.CELEB
-                            WHERE MYMOVIES.CELEB.ID = ${celebID}`
-    let deletedMovie = await SQLexecuter(deleteCeleb_sql)
+export async function deleteCeleb(req, res) {
+    const celebId = parsePositiveInt(req.body.celebID);
+    if (!celebId) {
+        return res.status(400).json({ error: "Invalid celebID" });
+    }
 
-    return res.json({ redirectURL: `/admin/updateCelebsHomePage` })
-})
+    await withTransaction(async (txExec) => {
+        await txExec(`DELETE FROM ${qualify("movie_celeb")} WHERE celebid = $1`, [celebId]);
+        await txExec(`DELETE FROM ${qualify("celeb_award")} WHERE celebid = $1`, [celebId]);
+        await txExec(`DELETE FROM ${qualify("celeb")} WHERE id = $1`, [celebId]);
+    });
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-export { getAllGenres, getAllMoviesAwards, getAllDirectorAwards, getAllCastAwards,getAllCelebsAwards,getCelebAwardInfo, getAllMovies, getAllCastInfo, getALLCastInfo,getCelebInfo, getMovieCastInfo, getMovieDirectorInfo, getMovieInfo, getMovieGenreInfo, getMovieAwardInfo, addCelebs, addMovies, updateMovie,deleteMovie,updateCeleb,deleteCeleb }
+    return res.json({ redirectURL: "/admin/updateCelebsHomePage" });
+}

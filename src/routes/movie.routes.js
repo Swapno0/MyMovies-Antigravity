@@ -1,60 +1,92 @@
 import { Router } from "express";
-import { upload } from "../middleware/multer.middleware.js";
-import { addReview, getCastInfo, getWatchList, addToWatchList, removeFromWatchList, getDirectorInfo, getMovieAwardInfo, getMovieGenreInfo, getMovieInfo, getReviews } from "../controller/movie.controller.js";
+import { requireAuth } from "../middleware/auth.middleware.js";
+import {
+    addReview,
+    addToWatchList,
+    getCastInfo,
+    getDirectorInfo,
+    getMovieAwardInfo,
+    getMovieGenreInfo,
+    getMovieInfo,
+    getReviews,
+    getWatchList,
+    logWatchHistory,
+    parsePositiveInt,
+    removeFromWatchList,
+} from "../controller/movie.controller.js";
+import { qualify, SQLexecuter } from "../DB/database.js";
 
-const router = Router()
+const router = Router();
 
+router.use(requireAuth);
 
-router.get("/", async(req,res) => {
-  if (req.session.isAuth) {
-    let {loggedInUser} = req.session.loggedInUser
-    let movieInfo = await getMovieInfo(req,res)
-    let movieGenreInfo = await getMovieGenreInfo(req,res)
-    let movieAwardInfo = await getMovieAwardInfo(req,res)
-    let castInfo = await getCastInfo(req,res)
-    let directorInfo = await getDirectorInfo(req,res)
-    let watchList = await getWatchList(req,res)
-    let reviews = await getReviews(req,res)
-    
+router.get("/", async (req, res) => {
+    const movieId = parsePositiveInt(req.query.ID);
+    if (!movieId) {
+        return res.status(400).send("Invalid movie ID");
+    }
 
-    res.render('movie',{loggedInUser,movieInfo,movieGenreInfo,movieAwardInfo,castInfo,directorInfo,watchList,reviews})
-  }
-  else{
-    res.redirect("/")
-  }
-})
+    let loggedInUser = req.session.loggedInUser?.loggedInUser;
+    if (!loggedInUser?.rows?.length) {
+        loggedInUser = await SQLexecuter(
+            `SELECT id, username, email, bio, avatar, creationdate
+             FROM ${qualify("users")}
+             WHERE id = $1`,
+            [req.session.userId]
+        );
+    }
 
-router.get("/getWatchList", async(req,res) => {
-  if (req.session.isAuth) {
-    const watchList = await getWatchList(req,res)
-    res.send(watchList)
-  }
-  else{
-    res.redirect("/")
-  }
-})
+    const movieInfo = await getMovieInfo(movieId);
+    if (movieInfo.rows.length === 0) {
+        return res.status(404).send("Movie not found");
+    }
 
-router.post("/addToWatchList",addToWatchList)
+    const [
+        movieGenreInfo,
+        movieAwardInfo,
+        castInfo,
+        directorInfo,
+        watchList,
+        reviews,
+    ] = await Promise.all([
+        getMovieGenreInfo(movieId),
+        getMovieAwardInfo(movieId),
+        getCastInfo(movieId),
+        getDirectorInfo(movieId),
+        getWatchList(req),
+        getReviews(movieId),
+        logWatchHistory(movieId, req.session.userId),
+    ]);
 
-router.post("/removeFromWatchList",removeFromWatchList)
+    return res.render("movie", {
+        loggedInUser,
+        movieInfo,
+        movieGenreInfo,
+        movieAwardInfo,
+        castInfo,
+        directorInfo,
+        watchList,
+        reviews,
+    });
+});
 
+router.get("/getWatchList", async (req, res) => {
+    const watchList = await getWatchList(req);
+    return res.json(watchList);
+});
 
+router.post("/addToWatchList", addToWatchList);
+router.post("/removeFromWatchList", removeFromWatchList);
 
-router.get("/addReviewPage", async(req,res) => {
-  if (req.session.isAuth) {
-    let movieID = req.query.ID
-    let userName = req.session.userid
-    res.render('addReviewPage',{movieID,userName})
-  }
-  else{
-    res.redirect("/")
-  }
-})
+router.get("/addReviewPage", (req, res) => {
+    const movieID = parsePositiveInt(req.query.ID);
+    if (!movieID) {
+        return res.status(400).send("Invalid movie ID");
+    }
+    const userName = req.session.userid;
+    return res.render("addReviewPage", { movieID, userName });
+});
 
+router.post("/addReview", addReview);
 
-router.post("/addReview",addReview)
-
-
-
-
-export default router
+export default router;
