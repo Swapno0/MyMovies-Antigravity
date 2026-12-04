@@ -1,75 +1,103 @@
-// Adding functionality to hamburger button.
+// Hamburger menu open/close
 document.querySelector(".hamburger_btn").addEventListener("click", () => {
     document.body.classList.add("blur");
-    document.querySelector(".hamburgerBox").classList.add("hamburger_pop");
-    document.querySelector(".hamburgerBox").classList.add("unblur");
+    document.querySelector(".hamburgerBox").classList.add("hamburger_pop", "unblur");
     document.querySelector(".hamburgerBox").classList.remove("hamburger_close");
-})
+});
 
-
-// Adding functionality to close hamburger menu.
 document.querySelector(".cross_btn").addEventListener("click", () => {
     document.body.classList.remove("blur");
     document.querySelector(".hamburgerBox").classList.add("hamburger_close");
     document.querySelector(".hamburgerBox").classList.remove("hamburger_pop");
-})
+});
 
+// Global header search bar
+let allMovies = null;
+let allCelebs = null;
 
-// Adding functionality to searchbar.
-let allMovies
-let allCelebs
-async function bringInfo () {
-    let response = await fetch("/searchShow")
-    let data = await response.json()
-    allMovies = data.allMovies
-    allCelebs = data.allCelebs
+async function bringInfo() {
+    try {
+        const response = await fetch("/searchShow");
+        if (!response.ok) return;
+        const data = await response.json();
+        allMovies = data.allMovies;
+        allCelebs = data.allCelebs;
+    } catch {
+        // Ignore transient fetch errors on header search preload
+    }
 }
-bringInfo()
-document.querySelector(".search_bar input").addEventListener("input", async function() {
-    let input = this.value
-    let content = ""
-    if (input == "") {
-        content = ""
+bringInfo();
+
+function createSearchCard({ boxClass, idClass, id, imgSrc, imgWidth, nameClass, name, href }) {
+    const box = document.createElement("div");
+    box.className = `${boxClass} flex align cursor`;
+
+    const idEl = document.createElement("div");
+    idEl.className = idClass;
+    idEl.hidden = true;
+    idEl.textContent = String(id);
+
+    const img = document.createElement("img");
+    img.src = imgSrc || "";
+    img.alt = name || "";
+    img.height = 85;
+    if (imgWidth) img.width = imgWidth;
+
+    const nameEl = document.createElement("div");
+    nameEl.className = nameClass;
+    nameEl.textContent = name || "";
+
+    box.append(idEl, img, nameEl);
+    box.addEventListener("click", () => {
+        window.location.href = href;
+    });
+
+    return box;
+}
+
+document.querySelector(".search_bar input").addEventListener("input", function () {
+    const infoBoxes = document.querySelector(".infoBoxes");
+    infoBoxes.replaceChildren();
+
+    const input = this.value.trim().toLowerCase();
+    if (!input || !allMovies?.rows || !allCelebs?.rows) {
+        return;
     }
-    else{
-        for (let index = 0; index < allMovies.rows.length; index++) {
-            if (allMovies.rows[index].TITLE.toLowerCase().includes(input.toLowerCase())) {
-                content += `<div class = "searchedMovieBox flex align cursor">
-                                <div class = "s_movieID" hidden>${allMovies.rows[index].ID}</div>
-                                <img src="${allMovies.rows[index].POSTER}" height="85px">
-                                
-                                <div class = "s_movieName">${allMovies.rows[index].TITLE}</div>
-                            </div>
-                            `
-            }
-        }
-        for (let index = 0; index < allCelebs.rows.length; index++) {
-            if (allCelebs.rows[index].NAME.toLowerCase().includes(input.toLowerCase())) {
-                content += `<div class = "searchedCelebBox flex align cursor">
-                                <div class = "s_celebID" hidden>${allCelebs.rows[index].ID}</div>
-                                <img src="${allCelebs.rows[index].AVATAR}" height="85px" width="70px">
-                                
-                                <div class = "s_celebName">${allCelebs.rows[index].NAME}</div>
-                            </div>
-                            `
-            }
+
+    const fragment = document.createDocumentFragment();
+
+    for (const movie of allMovies.rows) {
+        if ((movie.TITLE || "").toLowerCase().includes(input)) {
+            fragment.appendChild(
+                createSearchCard({
+                    boxClass: "searchedMovieBox",
+                    idClass: "s_movieID",
+                    id: movie.ID,
+                    imgSrc: movie.POSTER,
+                    nameClass: "s_movieName",
+                    name: movie.TITLE,
+                    href: `/movie?ID=${encodeURIComponent(movie.ID)}`,
+                })
+            );
         }
     }
-    document.querySelector(".infoBoxes").innerHTML = content
 
+    for (const celeb of allCelebs.rows) {
+        if ((celeb.NAME || "").toLowerCase().includes(input)) {
+            fragment.appendChild(
+                createSearchCard({
+                    boxClass: "searchedCelebBox",
+                    idClass: "s_celebID",
+                    id: celeb.ID,
+                    imgSrc: celeb.AVATAR,
+                    imgWidth: 70,
+                    nameClass: "s_celebName",
+                    name: celeb.NAME,
+                    href: `/celeb?ID=${encodeURIComponent(celeb.ID)}`,
+                })
+            );
+        }
+    }
 
-    // Adding functionality to searched movies and celebs.
-    document.querySelectorAll(".searchedMovieBox").forEach(movie => {
-        movie.addEventListener("click", () => {
-            let movieID = movie.querySelector(".s_movieID").innerText
-            window.location.href = `/movie?ID=${movieID}`
-        })
-    })
-    document.querySelectorAll(".searchedCelebBox").forEach(celeb => {
-        celeb.addEventListener("click", () => {
-            let celebID = celeb.querySelector(".s_celebID").innerText
-            window.location.href = `/celeb?ID=${celebID}`
-        })
-    })
-
-})
+    infoBoxes.appendChild(fragment);
+});

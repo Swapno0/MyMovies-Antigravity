@@ -1,31 +1,13 @@
-import { fileURLToPath } from 'url';
-import { dirname } from 'path';
-import path from 'path';
-import { ApiError } from "../utils/ApiError.js"
-import { uploader } from "../utils/cloudinary.js"
-import { ApiResponse } from '../utils/ApiResponse.js';
-import { SQLexecuter } from '../DB/database.js';
-import bcrypt from "bcrypt"
-import { json } from 'stream/consumers';
+import { qualify, SQLexecuter } from "../DB/database.js";
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = dirname(__filename);
+export async function getAllMovies() {
+    return SQLexecuter(
+        `SELECT id, title, poster FROM ${qualify("movie")} ORDER BY title ASC`
+    );
+}
 
-
-
-const getAllMovies = (async(req,res) => {
-    let sql = `SELECT * FROM MYMOVIES.MOVIE`
-    let allMovies = await SQLexecuter(sql)
-    return allMovies
-})
-
-
-const getAllCelebs = (async(req,res) => {
-    let sql = `SELECT * FROM MYMOVIES.CELEB`
-    let allCelebs = await SQLexecuter(sql)
-    return allCelebs
-})
-
-
-
-export {getAllCelebs,getAllMovies}
+export async function getAllCelebs() {
+    return SQLexecuter(
+        `SELECT id, name, avatar FROM ${qualify("celeb")} ORDER BY name ASC`
+    );
+}
