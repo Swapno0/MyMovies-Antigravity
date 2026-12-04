@@ -70,10 +70,15 @@ body {
 }
 
 @media (max-width: 768px) {
+    html, body {
+        height: 100dvh;
+        overflow: hidden;
+    }
     body {
         background-position: 45% center;
     }
     .container {
+        height: 100dvh;
         flex-direction: column;
         gap: 14px;
     }

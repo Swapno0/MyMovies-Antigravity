@@ -161,6 +161,19 @@ body{
     transition: color 0.5s ease;
 }
 
+@media (max-width: 768px) {
+    html, body {
+        height: 100dvh;
+        overflow: hidden;
+    }
+    .container {
+        height: 100dvh;
+        min-height: 0;
+        padding: 16px;
+        overflow: hidden;
+    }
+}
+
 @media (max-width: 480px) {
     .container .box {
         width: 100%;
